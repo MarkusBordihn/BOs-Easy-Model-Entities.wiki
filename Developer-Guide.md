@@ -35,7 +35,7 @@ Custom entities or block entities implement `EasyModelRenderable`.
 public class MyBlockEntity extends BlockEntity implements EasyModelRenderable {
 
   private static final ResourceLocation PROFILE_ID =
-      new ResourceLocation("my_mod", "disguised_chest");
+    new ResourceLocation("my_mod", "disguised_chest");
 
   @Override
   public ResourceLocation getEasyModelProfileId() {
@@ -57,16 +57,16 @@ Use the entity render delegate for custom entity renderers:
 public class MyEntityRenderer extends EntityRenderer<MyEntity> {
 
   private final EasyModelEntityRenderDelegate<MyEntity> delegate =
-      EasyModelEntitiesClientApi.createRenderDelegate();
+    EasyModelEntitiesClientApi.createRenderDelegate();
 
   @Override
   public void render(
-      MyEntity entity,
-      float entityYaw,
-      float partialTick,
-      PoseStack poseStack,
-      MultiBufferSource buffer,
-      int packedLight) {
+    MyEntity entity,
+    float entityYaw,
+    float partialTick,
+    PoseStack poseStack,
+    MultiBufferSource buffer,
+    int packedLight) {
     this.delegate.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
   }
@@ -92,18 +92,18 @@ Use the block entity render delegate for custom block entity renderers:
 public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity> {
 
   private final EasyModelBlockEntityRenderDelegate<MyBlockEntity> delegate =
-      EasyModelEntitiesClientApi.createBlockEntityRenderDelegate();
+    EasyModelEntitiesClientApi.createBlockEntityRenderDelegate();
 
   @Override
   public void render(
-      MyBlockEntity blockEntity,
-      float partialTick,
-      PoseStack poseStack,
-      MultiBufferSource buffer,
-      int packedLight,
-      int packedOverlay) {
+    MyBlockEntity blockEntity,
+    float partialTick,
+    PoseStack poseStack,
+    MultiBufferSource buffer,
+    int packedLight,
+    int packedOverlay) {
     EasyModelBlockEntityRenderOptions options =
-        EasyModelBlockEntityRenderOptions.DEFAULT.withYawDegrees(180.0f);
+      EasyModelBlockEntityRenderOptions.DEFAULT.withYawDegrees(180.0f);
 
     this.delegate.render(blockEntity, partialTick, poseStack, buffer, packedLight, options);
   }
@@ -151,17 +151,17 @@ transform is applied only for the current render call.
 
 ```java
 EasyModelPartAnimator animator =
-    context -> {
-      if ("crystal".equals(context.partName())) {
-        float spin = context.ageInTicks() * 0.04f;
-        return new EasyModelPartTransform(0.0f, spin, 0.0f);
-      }
+  context -> {
+    if ("crystal".equals(context.partName())) {
+      float spin = context.ageInTicks() * 0.04f;
+      return new EasyModelPartTransform(0.0f, spin, 0.0f);
+    }
 
-      return EasyModelPartTransform.NONE;
-    };
+    return EasyModelPartTransform.NONE;
+  };
 
 EasyModelBlockEntityRenderOptions options =
-    EasyModelBlockEntityRenderOptions.DEFAULT.withPartAnimator(animator);
+  EasyModelBlockEntityRenderOptions.DEFAULT.withPartAnimator(animator);
 
 this.delegate.render(blockEntity, partialTick, poseStack, buffer, packedLight, options);
 ```
@@ -202,9 +202,7 @@ EasyModelEntityRenderOptions options =
     .withPartAnimator(animator)
     .withPartAnimationMode(EasyModelPartAnimationMode.REPLACE);
 
-this.delegate.
-
-render(entity, entityYaw, partialTick, poseStack, buffer, packedLight, options);
+this.delegate.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight, options);
 ```
 
 Set `animation.mode` to `none` in the render profile when EME should not create
