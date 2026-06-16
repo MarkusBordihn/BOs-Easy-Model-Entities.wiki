@@ -134,8 +134,7 @@ For render-only integrations, use `random_idle` in the render profile:
   "model": "my_mod:easy_model_entities/models/disguised_chest",
   "texture": "my_mod:textures/block/disguised_chest.png",
   "animation": {
-    "mode": "random_idle",
-    "idle": "idle"
+    "mode": "random_idle"
   }
 }
 ```

@@ -194,8 +194,7 @@ Resource pack render profile:
   "model": "my_pack:easy_model_entities/models/shrine",
   "texture": "my_pack:textures/block/shrine.png",
   "animation": {
-    "mode": "random_idle",
-    "idle": "idle"
+    "mode": "random_idle"
   }
 }
 ```

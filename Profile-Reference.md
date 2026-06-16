@@ -88,18 +88,10 @@ Important fields:
 
 - `scale`
 - `shadow_radius`
-- `visible_bounds_width`
-- `visible_bounds_height`
-- `visible_bounds_offset`
 
 `animation` supports:
 
 - `mode`
-- `idle`
-- `walk`
-- `run`
-- `hurt`
-- `death`
 - `swing_speed`
 - `walk_speed_multiplier`
 
@@ -231,7 +223,6 @@ Render profile example:
 {
   "animation": {
     "mode": "random_idle",
-    "idle": "idle",
     "walk_speed_multiplier": 1.0
   }
 }
@@ -243,7 +234,9 @@ Modes:
 - `random_idle`: short idle bursts with pauses.
 - `none`: no built-in automatic animation.
 
-Default animation clips are named `idle`, `walk`, `run`, `hurt`, and `death`.
+Animation is procedural and driven by `mode`, `swing_speed`, and
+`walk_speed_multiplier`; there are no named animation clips. For complex,
+custom animations use the render API and drive them from your own mod.
 `random_idle` currently uses 53-tick bursts and waits 200 to 400 ticks before
 starting another burst.
 
