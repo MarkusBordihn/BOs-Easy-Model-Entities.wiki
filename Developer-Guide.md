@@ -232,6 +232,18 @@ Optional<ResourceLocation> currentProfile = EasyModelBlockEntitiesApi.getProfile
 boolean changed = EasyModelBlockEntitiesApi.setProfileId(blockEntity, profileId);
 ```
 
+To discover available profiles, for example to build a selection or preview list,
+use the read-only catalog helpers. They return only active profiles:
+
+```java
+List<EasyModelEntityProfile> all = EasyModelEntitiesApi.listProfiles();
+List<EasyModelEntityProfile> quadrupeds = EasyModelEntitiesApi.listProfiles(ModelBodyType.QUADRUPED);
+List<ResourceLocation> ids = EasyModelEntitiesApi.listProfileIds();
+```
+
+A mod can then keep its own entity, store the chosen profile ID, and render it
+through `EasyModelRenderable` plus the render delegate.
+
 For custom entities and block entities, `EasyModelRenderable` plus the render
 delegate is usually the only integration needed.
 

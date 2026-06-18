@@ -191,11 +191,82 @@ Current body types:
 - `biped`
 - `quadruped`
 - `aquatic`
+- `amphibious`
 - `winged`
 - `winged_humanoid`
 - `arthropod`
 - `cuboid`
 - `floating`
+
+The `preset_type` determines the `body_type`, which in turn decides the required
+model parts (bones) and the procedural animation. See [Bones (Model Parts)](#-bones-model-parts).
+
+## 🦴 Bones (Model Parts)
+
+EME matches Blockbench bones (groups) by name. Bone names are **case-insensitive**
+and surrounding whitespace is trimmed, so `Body`, `body`, and `BODY` all resolve
+to `body`. Use the names below to make a model work with a preset and its
+automatic animation.
+
+Recognized bone names:
+
+- `root`, `head`, `body`
+- `left_arm`, `right_arm`
+- `left_leg`, `right_leg`
+- `front_left_leg`, `front_right_leg`, `back_left_leg`, `back_right_leg`
+- `middle_front_left_leg`, `middle_front_right_leg`, `middle_back_left_leg`,
+  `middle_back_right_leg`
+- `left_wing`, `right_wing`
+- `tail`, `tail_fin` (any bone named `tail`/`tail_fin`, or starting with `tail_`,
+  ending with `_tail`, or containing `_tail_`, is animated as a tail)
+
+### Required Bones Per Body Type
+
+A model is rejected with `CLIENT_BODY_TYPE_MISMATCH` if a required bone is
+missing. A missing `root` is auto-created for `static` body types only.
+
+- `static` (presets `static`, `statue`, `custom`): none (`root` auto-created).
+- `biped` (presets `humanoid_still`, `humanoid_wandering`): `root`, `head`,
+  `body`, `left_arm`, `right_arm`, `left_leg`, `right_leg`.
+- `quadruped` (presets `quadruped_still`, `quadruped_wandering`): `root`, `body`,
+  `head`, `front_left_leg`, `front_right_leg`, `back_left_leg`, `back_right_leg`.
+- `aquatic` (presets `aquatic_still`, `aquatic_swimming`): `root`, `body`.
+- `amphibious` (presets `amphibious_still`, `amphibious_wandering`): `root`,
+  `body`.
+- `winged` (presets `winged_still`, `winged_wandering`): `root`, `body`, `head`,
+  `left_wing`, `right_wing`.
+- `winged_humanoid` (presets `winged_humanoid_still`, `winged_humanoid_wandering`):
+  `root`, `body`, `head`, `left_arm`, `right_arm`, `left_wing`, `right_wing`.
+- `arthropod` (presets `arthropod_still`, `arthropod_wandering`): `root`, `body`,
+  `head`, `front_left_leg`, `front_right_leg`, `middle_front_left_leg`,
+  `middle_front_right_leg`, `middle_back_left_leg`, `middle_back_right_leg`,
+  `back_left_leg`, `back_right_leg`.
+- `cuboid` (presets `cuboid_still`, `cuboid_hopping`): `root`, `body`.
+- `floating` (preset `floating_still`): `root`, `body`.
+
+### Animated Bones Per Body Type
+
+Beyond required bones, the procedural animation drives these parts when present.
+`_still` presets only play the idle animation; the matching moving preset
+(`_wandering`, `_swimming`, `_hopping`) adds the walk/swim animation. `tail`
+parts are animated for every non-static body type.
+
+- `biped`: walk swings `left_arm`, `right_arm`, `left_leg`, `right_leg`; idle
+  breathes `body` and `head`.
+- `quadruped`: walk swings all four `*_leg` bones (and `left_leg`/`right_leg`);
+  idle breathes `body` and `head`.
+- `winged`: walk swings `left_leg`/`right_leg` and flaps `left_wing`/`right_wing`;
+  idle flaps the wings and breathes `body` and `head`.
+- `winged_humanoid`: walk swings `left_arm`, `right_arm`, `left_leg`,
+  `right_leg` and flaps the wings; idle flaps the wings and breathes `body` and
+  `head`.
+- `arthropod`: walk swings all eight `*_leg` bones; idle breathes `body` and
+  `head`.
+- `aquatic` and `amphibious`: sway the `tail`; idle breathes `body` and `head`.
+  Legs are not animated.
+- `cuboid`: idle only, rocks `body` and tilts `head` like a lid.
+- `floating`: idle only, breathes `body` and `head`.
+- `static`: no animation.
 
 ## 🚶 Movement And Behavior
 
