@@ -207,6 +207,50 @@ this.delegate.render(entity, entityYaw, partialTick, poseStack, buffer, packedLi
 Set `animation.mode` to `none` in the render profile when EME should not create
 automatic transforms at all.
 
+## 🧩 Offset, Scale, And Visibility
+
+`EasyModelPartTransform` carries more than rotation. It also has a per-part offset
+(additive, in model/pixel units), scale (multiplicative, `1,1,1` is unchanged),
+and a visibility flag. An invisible part hides its whole subtree. Use the helper
+methods so you never write the full constructor:
+
+```java
+EasyModelPartAnimator animator =
+  context ->
+    EasyModelPartTransform.NONE
+      .withOffset(0.0f, 2.0f, 0.0f)
+      .withScale(1.5f)
+      .withVisible(!"left_arm".equals(context.partName()));
+```
+
+In `ADD` mode offsets add, scales multiply, and visibility is AND-ed with EME's
+automatic transform; in `REPLACE` mode the animator transform is used directly.
+
+Host mods that already track per-part pose (for example Easy NPC) map 1:1:
+
+| Host pose data            | `EasyModelPartTransform`          |
+|---------------------------|-----------------------------------|
+| rotation `x/y/z`          | `xRotation/yRotation/zRotation`   |
+| position `x/y/z`          | `offsetX/offsetY/offsetZ` (added) |
+| scale `x/y/z`             | `scaleX/scaleY/scaleZ` (multiply) |
+| part visibility `boolean` | `visible`                         |
+
+```java
+EasyModelPartAnimator animator =
+  context -> {
+    HostPose pose = lookupHostPose(context.partName());
+    return EasyModelPartTransform.NONE
+      .withOffset(pose.posX(), pose.posY(), pose.posZ())
+      .withScale(pose.scaleX(), pose.scaleY(), pose.scaleZ())
+      .withVisible(pose.visible());
+  };
+
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT
+    .withPartAnimator(animator)
+    .withPartAnimationMode(EasyModelPartAnimationMode.REPLACE);
+```
+
 ## 🔎 Reading Model Parts
 
 Renderers can read the public, read-only part structure:
