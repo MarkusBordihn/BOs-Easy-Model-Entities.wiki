@@ -217,6 +217,11 @@ again.
 - `none`: disables built-in automatic animation. This is mainly useful for mods
   that animate model parts from Java.
 
+If the `.bbmodel` contains Blockbench keyframe animations named `idle`, `walk`,
+`swim`, or `fly`, EME plays them automatically instead of the procedural
+animation for the animated bones. Clips with other names are ignored; see the
+[Profile Reference](Profile-Reference.md#standard-keyframe-clips) for details.
+
 ## 🛠️ Useful Commands
 
 List loaded server profiles:
@@ -248,6 +253,19 @@ Place a block entity:
 ```mcfunction
 /easy_model_entities place_block my_pack:block_entity/shrine
 ```
+
+Force an animation state on host entities, for example to preview a keyframe
+clip without moving the entity:
+
+```mcfunction
+/easy_model_entities set_animation @e[distance=..8] walk
+/easy_model_entities set_animation @e[distance=..8] auto
+```
+
+Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `hurt`,
+`death`. `walk`/`run` play the `walk` clip, `swim` and `fly` play their
+matching clips, and `auto` returns to automatic selection. States without a
+matching clip in the model fall back to the automatic behavior.
 
 ## 🎁 Bundled Examples
 

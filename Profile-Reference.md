@@ -306,10 +306,33 @@ Modes:
 - `none`: no built-in automatic animation.
 
 Animation is procedural and driven by `mode`, `swing_speed`, and
-`walk_speed_multiplier`; there are no named animation clips. For complex,
-custom animations use the render API and drive them from your own mod.
-`random_idle` currently uses 53-tick bursts and waits 200 to 400 ticks before
-starting another burst.
+`walk_speed_multiplier`. `random_idle` currently uses 53-tick bursts and waits
+200 to 400 ticks before starting another burst.
+
+### Standard Keyframe Clips
+
+In addition to the procedural layer, EME plays Blockbench keyframe animations
+with the standard names `idle`, `walk`, `swim`, and `fly` directly from the
+`.bbmodel` file:
+
+- The clip is selected automatically: `idle` while standing, `walk` while
+  moving, `swim` while an aquatic or amphibious body moves, `fly` while a model
+  is airborne.
+- Bones with keyframes in the active clip replace the procedural animation for
+  that bone; bones without keyframes keep the procedural animation.
+- Rotation and position channels are supported with linear and step
+  interpolation; other interpolation modes are treated as linear.
+- `walk` and `swim` clips are advanced by the distance walked (scaled by
+  `swing_speed`), so the cadence matches the movement speed; `idle` and `fly`
+  play in real time.
+- If the matching clip is missing, the procedural animation is used instead.
+- `/easy_model_entities set_animation <targets> <state>` forces a state
+  (`idle`, `walk`, `run`, `swim`, `fly`, back to `auto`) on host entities, for
+  example to preview clips without moving the entity.
+- Clips with other names are ignored and reported as a warning in
+  `validate_profiles`; Molang expressions, animation state machines, and effect
+  keyframes are not supported. For complex, custom animations use the render
+  API and drive them from your own mod.
 
 ## 🎁 Bundled Examples
 
