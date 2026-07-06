@@ -12,20 +12,24 @@ EME version.
 Common:
 
 ```gradle
-compileOnly "de.markusbordihn.easymodelentities:easy_model_entities-common-${minecraft_version}:1.0.0"
+compileOnly "de.markusbordihn.easymodelentities:easy_model_entities-common-${minecraft_version}:${easy_model_entities_version}"
 ```
 
 Fabric:
 
 ```gradle
-modImplementation "de.markusbordihn.easymodelentities:easy_model_entities-fabric-${minecraft_version}:1.0.0"
+modImplementation "de.markusbordihn.easymodelentities:easy_model_entities-fabric-${minecraft_version}:${easy_model_entities_version}"
 ```
 
 Forge:
 
 ```gradle
-implementation fg.deobf("de.markusbordihn.easymodelentities:easy_model_entities-forge-${minecraft_version}:1.0.0")
+implementation fg.deobf("de.markusbordihn.easymodelentities:easy_model_entities-forge-${minecraft_version}:${easy_model_entities_version}")
 ```
+
+The current published version is `1.4.0`. When you cannot bundle the common
+artifact, integrate the loader-specific code only against the Forge/Fabric jars
+and keep your shared/common module free of any EME references.
 
 ## 🧩 Renderable Objects
 
@@ -83,6 +87,53 @@ Pack-side setup and command examples are in [Entities](Entity-Guide).
 Current EME host entities only provide static and generic ground behavior. Mods
 that need swimming, flying, projectiles, vehicles, or custom AI should keep
 their own entity class and use EME as the render/profile layer.
+
+## 🎯 Render Without A Renderable Host
+
+When your object cannot implement `EasyModelRenderable` (for example a foreign
+entity you do not own, or a GUI preview), render a profile directly by its ID.
+The host object is not needed at all:
+
+```java
+boolean rendered =
+  EasyModelEntitiesClientApi.render(
+    profileId, poseStack, buffer, packedLight, yaw, partialTick,
+    EasyModelEntityRenderOptions.DEFAULT);
+
+if (!rendered) {
+  // profile not available on this client, draw your own fallback
+}
+```
+
+`render` returns `false` when neither a server profile nor a client render
+profile is available for the ID, so you can fall back cleanly. It resolves the
+model client-side and therefore also works on clients connected to a dedicated
+server, where the datapack profile list is not present.
+
+Pass the host entity to the entity overload to keep the automatic locomotion and
+idle animation (limb swing, airborne motion) that EME derives from the entity:
+
+```java
+boolean rendered =
+  EasyModelEntitiesClientApi.render(
+    entity, profileId, poseStack, buffer, packedLight, bodyYaw, partialTick, options);
+```
+
+The plain profile-id overload is motion-free and is the right choice for GUI
+previews; the entity overload is the right choice for in-world hosts.
+
+## 📏 Overall Scale
+
+`EasyModelEntityRenderOptions` carries an optional uniform scale. Prefer it over
+scaling the `PoseStack` yourself so the ground offset stays consistent:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT.withScale(2.0f);
+```
+
+The default (`null`) leaves the profile's own render scale unchanged. The option
+scale multiplies it and stacks with per-part `EasyModelPartTransform` scale.
 
 ## 🧱 Block Entity Renderer
 
@@ -263,6 +314,35 @@ List<EasyModelPartDefinition> parts = this.delegate.modelParts(blockEntity);
 Entity delegates expose the same methods for entity models. Each part exposes
 name, offset, rotation, and children. Cube and renderer internals stay hidden.
 
+Each part also maps its name to a semantic slot, so hosts do not need their own
+bone-name table:
+
+```java
+ModelPartType slot = part.semanticType();
+```
+
+Names follow the canonical `ModelPartType` set (`head`, `body`, `left_arm`,
+`right_arm`, `left_leg`, `right_leg`, `front_left_leg`, `back_right_leg`,
+`left_wing`, `right_wing`, `tail`, `tail_fin`, ...). Unknown names resolve to
+`ModelPartType.UNKNOWN`. Author your models with these bone names for consistent
+automatic animation and host mapping.
+
+## 📐 Client Metadata
+
+Client-side model metadata resolves through render profiles, so it is available
+even when the datapack profile list is not (dedicated-server clients):
+
+```java
+Optional<ModelBounds> bounds = EasyModelEntitiesClientApi.getModelBounds(profileId);
+Optional<ModelBounds> displayed = EasyModelEntitiesClientApi.getDisplayedBounds(profileId);
+Optional<ModelBodyType> bodyType = EasyModelEntitiesClientApi.getBodyType(profileId);
+```
+
+`getModelBounds` returns the raw baked width/height/depth; `getDisplayedBounds`
+returns the same bounds already multiplied by the profile's render scale, which
+is what a preview needs to fit the model uniformly. `getBodyType` returns the
+body type used for automatic animation and part mapping.
+
 ## 🧰 Server API
 
 Server-side helpers:
@@ -287,6 +367,15 @@ List<ResourceLocation> ids = EasyModelEntitiesApi.listProfileIds();
 
 A mod can then keep its own entity, store the chosen profile ID, and render it
 through `EasyModelRenderable` plus the render delegate.
+
+`listProfiles`/`listProfileIds`/`getProfile` read datapack (server) profiles.
+They are populated on the server and, in single-player, on the integrated
+client. On a client connected to a **dedicated server** they are empty, because
+datapack profiles are not shipped to clients. If you need a selection list on
+such clients, sync it yourself (for example through your menu/screen data) the
+same way Easy NPC does. Rendering and client metadata (`render`,
+`getModelBounds`, `getBodyType`) do not need this list and work from render
+profiles.
 
 For custom entities and block entities, `EasyModelRenderable` plus the render
 delegate is usually the only integration needed.
