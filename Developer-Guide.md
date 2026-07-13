@@ -27,7 +27,7 @@ Forge:
 implementation fg.deobf("de.markusbordihn.easymodelentities:easy_model_entities-forge-${minecraft_version}:${easy_model_entities_version}")
 ```
 
-The current published version is `1.4.0`. When you cannot bundle the common
+The current published version is `1.5.0`. When you cannot bundle the common
 artifact, integrate the loader-specific code only against the Forge/Fabric jars
 and keep your shared/common module free of any EME references.
 
@@ -97,7 +97,7 @@ The host object is not needed at all:
 ```java
 boolean rendered =
   EasyModelEntitiesClientApi.render(
-    profileId, poseStack, buffer, packedLight, yaw, partialTick,
+    profileId, poseStack, buffer, packedLight, yaw,
     EasyModelEntityRenderOptions.DEFAULT);
 
 if (!rendered) {

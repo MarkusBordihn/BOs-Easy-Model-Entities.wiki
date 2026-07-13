@@ -14,11 +14,11 @@ data/<namespace>/easy_model_entities/profiles/block_entity/<id>.json
 
 Important fields:
 
-- `schema_version`: optional; current value is `0.1.0`.
+- `schema_version`: optional; current value is `0.2.0`.
 - `model_type`: `entity` or `block_entity`.
 - `preset_type`: server preset for behavior and host type.
 - `version`: optional version string for cache and debug output.
-- `client.render_profile`: render profile in the resource pack.
+- The client render profile uses the same ID as the server profile.
 - `dimensions`: optional size settings; contains `width`, `height`, and
   `eye_height`.
 - `movement`: optional entity movement settings; contains `speed`,
@@ -39,7 +39,7 @@ Server profile defaults:
 
 - `schema_version`: defaults to the current schema.
 - `version`: defaults to an empty string.
-- `client.render_profile`: defaults to the server profile ID.
+- The render profile ID is always the server profile ID.
 - `entity.type`, `entity.movement_type`, and `entity.body_type`: generated from
   the entity preset.
 - `block_entity.type` and `block_entity.body_type`: generated from the block
@@ -75,7 +75,7 @@ assets/<namespace>/easy_model_entities/render_profiles/<id>.json
 
 Important fields:
 
-- `schema_version`: optional; current value is `0.1.0`.
+- `schema_version`: optional; current value is `0.2.0`.
 - `preset_type`: render preset for body type, defaults, and automatic animation.
 - `body_type`: required only for `custom`; otherwise inferred from the preset.
 - `version`: optional version string.
