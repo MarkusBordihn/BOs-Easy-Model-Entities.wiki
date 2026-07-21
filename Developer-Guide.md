@@ -169,11 +169,9 @@ For EME host block entities, use `animated_randomly` in the server profile:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "block_entity",
-  "preset_type": "animated_randomly",
-  "client": {
-    "render_profile": "my_mod:shrine"
-  }
+  "preset_type": "animated_randomly"
 }
 ```
 

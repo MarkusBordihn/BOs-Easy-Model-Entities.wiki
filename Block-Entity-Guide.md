@@ -27,7 +27,7 @@ data/<namespace>/easy_model_entities/profiles/block_entity/<id>.json
 Render profiles, models, and textures go into the resource pack:
 
 ```text
-assets/<namespace>/easy_model_entities/render_profiles/<id>.json
+assets/<namespace>/easy_model_entities/render_profiles/block_entity/<id>.json
 assets/<namespace>/easy_model_entities/models/<model>.bbmodel
 assets/<namespace>/textures/block/<texture>.png
 ```
@@ -38,7 +38,9 @@ A server profile at `profiles/block_entity/shrine.json` is used as:
 my_pack:block_entity/shrine
 ```
 
-The render profile can still use a short client ID such as `my_pack:shrine`.
+The render profile uses the same ID, so it belongs at
+`render_profiles/block_entity/shrine.json`. There is no field to point it
+somewhere else.
 
 ## 📄 Example Profile
 
@@ -46,11 +48,9 @@ Small shrine or mimic-style profile:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "block_entity",
-  "preset_type": "animated_randomly",
-  "client": {
-    "render_profile": "my_pack:shrine"
-  }
+  "preset_type": "animated_randomly"
 }
 ```
 
@@ -77,12 +77,10 @@ Data pack server profile:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "block_entity",
   "preset_type": "animated_randomly",
   "version": "shrine-v1",
-  "client": {
-    "render_profile": "my_pack:shrine"
-  },
   "dimensions": {
     "width": 1.0,
     "height": 1.35,

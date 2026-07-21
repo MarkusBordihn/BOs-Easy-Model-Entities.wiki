@@ -70,7 +70,8 @@ The default texture path is entity-oriented. For block entities that use
 Render profiles live in the resource pack:
 
 ```text
-assets/<namespace>/easy_model_entities/render_profiles/<id>.json
+assets/<namespace>/easy_model_entities/render_profiles/entity/<id>.json
+assets/<namespace>/easy_model_entities/render_profiles/block_entity/<id>.json
 ```
 
 Important fields:
@@ -312,12 +313,14 @@ Animation is procedural and driven by `mode`, `swing_speed`, and
 ### Standard Keyframe Clips
 
 In addition to the procedural layer, EME plays Blockbench keyframe animations
-with the standard names `idle`, `walk`, `swim`, and `fly` directly from the
-`.bbmodel` file:
+with the standard names `idle`, `walk`, `swim`, `fly`, and `attack` directly from
+the `.bbmodel` file:
 
 - The clip is selected automatically: `idle` while standing, `walk` while
   moving, `swim` while an aquatic or amphibious body moves, `fly` while a model
-  is airborne.
+  is airborne, `attack` while the entity is swinging.
+- `hurt` and `death` clips are loaded but never selected automatically. They only
+  play when a state is forced, see `set_animation` below.
 - Bones with keyframes in the active clip replace the procedural animation for
   that bone; bones without keyframes keep the procedural animation.
 - Rotation and position channels are supported with linear and step
@@ -327,8 +330,9 @@ with the standard names `idle`, `walk`, `swim`, and `fly` directly from the
   play in real time.
 - If the matching clip is missing, the procedural animation is used instead.
 - `/easy_model_entities set_animation <targets> <state>` forces a state
-  (`idle`, `walk`, `run`, `swim`, `fly`, back to `auto`) on host entities, for
-  example to preview clips without moving the entity.
+  (`idle`, `walk`, `run`, `swim`, `fly`, `attack`, `hurt`, `death`, back to
+  `auto`) on host entities, for example to preview clips without moving the
+  entity.
 - Clips with other names are ignored and reported as a warning in
   `validate_profiles`; Molang expressions, animation state machines, and effect
   keyframes are not supported. For complex, custom animations use the render

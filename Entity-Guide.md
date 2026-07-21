@@ -34,7 +34,7 @@ data/<namespace>/easy_model_entities/profiles/entity/<id>.json
 Render profiles, models, and textures go into the resource pack:
 
 ```text
-assets/<namespace>/easy_model_entities/render_profiles/<id>.json
+assets/<namespace>/easy_model_entities/render_profiles/entity/<id>.json
 assets/<namespace>/easy_model_entities/models/<id>.bbmodel
 assets/<namespace>/textures/entity/<id>.png
 ```
@@ -45,8 +45,9 @@ A server profile at `profiles/entity/little_explorer.json` is used as:
 my_pack:entity/little_explorer
 ```
 
-The render profile can still use a short client ID such as
-`my_pack:little_explorer`.
+The render profile uses the same ID, so it belongs at
+`render_profiles/entity/little_explorer.json`. There is no field to point it
+somewhere else.
 
 ## 📄 Example Profile
 
@@ -55,11 +56,9 @@ model path, texture path, and animation:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "entity",
-  "preset_type": "humanoid_wandering",
-  "client": {
-    "render_profile": "my_pack:little_explorer"
-  }
+  "preset_type": "humanoid_wandering"
 }
 ```
 
@@ -82,12 +81,10 @@ Data pack server profile:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "entity",
   "preset_type": "humanoid_wandering",
-  "version": "little-explorer-v1",
-  "client": {
-    "render_profile": "my_pack:little_explorer"
-  }
+  "version": "little-explorer-v1"
 }
 ```
 

@@ -11,8 +11,8 @@ pipeline for every common case.
 - [Demo Commands](Demo): built-in demo entities and the demo block entity.
 - [Entities](Entity-Guide): for moving models with entity behavior.
 - [Block Entities](Block-Entity-Guide): for fixed models at block positions.
-- [Blockbench Plugin](Blockbench-Plugin): WIP notes for the planned exporter
-  workflow.
+- [Blockbench Plugin](Blockbench-Plugin): export a Blockbench model as a ready
+  data pack and resource pack, without writing the profile JSON by hand.
 - [Developer Integration](Developer-Guide): for mods that use EME as a render
   and profile system.
 - [Profile Reference](Profile-Reference): fields, presets, animation modes, and

@@ -3,6 +3,10 @@
 This page is for players and pack authors who want to use Easy Model Entities
 with resource packs and data packs only. You do not need Java code for this.
 
+> If you build your model in Blockbench, the
+> [Blockbench Plugin](Blockbench-Plugin) writes all of these files for you.
+> This page explains what it generates and how to write it by hand.
+
 ## ✅ Requirements
 
 - Easy Model Entities is installed on the client and the server.
@@ -33,7 +37,8 @@ A typical pack looks like this:
 data/<namespace>/easy_model_entities/profiles/entity/<id>.json
 data/<namespace>/easy_model_entities/profiles/block_entity/<id>.json
 
-assets/<namespace>/easy_model_entities/render_profiles/<id>.json
+assets/<namespace>/easy_model_entities/render_profiles/entity/<id>.json
+assets/<namespace>/easy_model_entities/render_profiles/block_entity/<id>.json
 assets/<namespace>/easy_model_entities/models/<model>.bbmodel
 assets/<namespace>/textures/entity/<texture>.png
 assets/<namespace>/textures/block/<texture>.png
@@ -84,11 +89,9 @@ Server profile:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "entity",
-  "preset_type": "humanoid_wandering",
-  "client": {
-    "render_profile": "my_pack:little_explorer"
-  }
+  "preset_type": "humanoid_wandering"
 }
 ```
 
@@ -105,11 +108,9 @@ usually live under `textures/block`:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "block_entity",
-  "preset_type": "animated_randomly",
-  "client": {
-    "render_profile": "my_pack:shrine"
-  }
+  "preset_type": "animated_randomly"
 }
 ```
 
@@ -134,12 +135,10 @@ Data pack server profile:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "entity",
   "preset_type": "humanoid_wandering",
-  "version": "my-entity-v1",
-  "client": {
-    "render_profile": "my_pack:little_explorer"
-  }
+  "version": "my-entity-v1"
 }
 ```
 
@@ -171,12 +170,10 @@ Data pack server profile for a fixed shrine that only animates sometimes:
 
 ```json
 {
+  "schema_version": "0.2.0",
   "model_type": "block_entity",
   "preset_type": "animated_randomly",
   "version": "my-shrine-v1",
-  "client": {
-    "render_profile": "my_pack:shrine"
-  },
   "dimensions": {
     "width": 1.0,
     "height": 1.35,
@@ -218,8 +215,10 @@ again.
   that animate model parts from Java.
 
 If the `.bbmodel` contains Blockbench keyframe animations named `idle`, `walk`,
-`swim`, or `fly`, EME plays them automatically instead of the procedural
-animation for the animated bones. Clips with other names are ignored; see the
+`swim`, `fly`, or `attack`, EME plays them automatically instead of the
+procedural animation for the animated bones. `hurt` and `death` clips are loaded
+but only play when forced with `set_animation`. Clips with other names are
+ignored; see the
 [Profile Reference](Profile-Reference.md#standard-keyframe-clips) for details.
 
 ## 🛠️ Useful Commands
@@ -262,8 +261,8 @@ clip without moving the entity:
 /easy_model_entities set_animation @e[distance=..8] auto
 ```
 
-Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `hurt`,
-`death`. `walk`/`run` play the `walk` clip, `swim` and `fly` play their
+Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `attack`,
+`hurt`, `death`. `walk`/`run` play the `walk` clip, `swim` and `fly` play their
 matching clips, and `auto` returns to automatic selection. States without a
 matching clip in the model fall back to the automatic behavior.
 
@@ -275,7 +274,8 @@ commands.
 
 ## 🧰 Blockbench Plugin
 
-The planned Blockbench plugin workflow is documented as a WIP placeholder on
-[Blockbench Plugin](Blockbench-Plugin). It explains why models should start as
-`modded_entity`, which bone names are useful for automatic animation, and which
-pack files the export should generate.
+The [Blockbench Plugin](Blockbench-Plugin) exports the current Blockbench project
+as a ready-to-install data pack and resource pack, so you do not have to write
+any of the JSON above by hand. That page covers installing the plugin, the
+supported model formats, useful bone names, the animation clip names, and the
+export types — including update exports that rebuild only one of the two packs.
