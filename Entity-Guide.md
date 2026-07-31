@@ -1,9 +1,8 @@
 # Entities
 
-Entities are the right choice when your model should behave like a Minecraft
-entity instead of a block. The current EME host entities cover static entities
-and ground entities that can stroll, use pathfinding goals, look at players, and
-run other entity logic.
+Entities are the right choice when your model should behave like a Minecraft entity instead of a
+block. The current EME host entities cover static entities and ground entities that can stroll, use
+pathfinding goals, look at players, and run other entity logic.
 
 ## ✅ When To Use
 
@@ -14,14 +13,13 @@ Use an entity for:
 - Models with movement, AI goals, pathfinding, or entity collision.
 - Custom mod entities that want to use EME only for rendering.
 
-Do not use an entity just for a fixed decoration. If the model stays at one
-block position, a [block entity](Block-Entity-Guide) is usually cheaper.
+Do not use an entity just for a fixed decoration. If the model stays at one block position,
+a [block entity](Block-Entity-Guide) is usually cheaper.
 
 Current pack-facing host entities are `easy_model_entities:static_entity` and
-`easy_model_entities:ground_entity`. Presets such as aquatic, winged, arthropod,
-cuboid, and floating are WIP for full behavior support: they provide body types,
-render defaults, and some automatic part animation, but not dedicated swimming,
-flying, hopping, or floating navigation yet.
+`easy_model_entities:ground_entity`. Presets such as aquatic, winged, arthropod, cuboid, and
+floating are WIP for full behavior support: they provide body types, render defaults, and some
+automatic part animation, but not dedicated swimming, flying, hopping, or floating navigation yet.
 
 ## 📁 Pack Structure
 
@@ -46,13 +44,12 @@ my_pack:entity/little_explorer
 ```
 
 The render profile uses the same ID, so it belongs at
-`render_profiles/entity/little_explorer.json`. There is no field to point it
-somewhere else.
+`render_profiles/entity/little_explorer.json`. There is no field to point it somewhere else.
 
 ## 📄 Example Profile
 
-Small profile with default dimensions, movement, behavior, render settings,
-model path, texture path, and animation:
+Small profile with default dimensions, movement, behavior, render settings, model path, texture
+path, and animation:
 
 ```json
 {
@@ -111,15 +108,15 @@ Resource pack render profile:
 
 ## 🎞️ Animation
 
-`automatic` is the best starting point for most entities. EME uses the body
-type, movement, and entity state to apply basic idle and walking animation.
+`automatic` is the best starting point for most entities. EME uses the body type, movement, and
+entity state to apply basic idle and walking animation.
 
 Use `none` when a mod controls the model parts itself.
 
 ## 🧩 Developer Integration
 
-Custom entity classes implement `EasyModelRenderable`. Use the entity render
-delegate in the renderer:
+Custom entity classes implement `EasyModelRenderable`. Use the entity render delegate in the
+renderer:
 
 ```java
 public class MyEntityRenderer extends EntityRenderer<MyEntity> {

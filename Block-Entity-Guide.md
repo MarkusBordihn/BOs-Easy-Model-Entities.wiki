@@ -1,8 +1,8 @@
 # Block Entities
 
-Block entities are the right choice for models that stay at a fixed block
-position. They are often cheaper than entities for decorations and machines
-because they do not need mob movement, pathfinding, or entity tracking.
+Block entities are the right choice for models that stay at a fixed block position. They are often
+cheaper than entities for decorations and machines because they do not need mob movement,
+pathfinding, or entity tracking.
 
 ## ✅ When To Use
 
@@ -13,8 +13,8 @@ Use a block entity for:
 - Models that only need occasional idle animation.
 - Fixed models that do not walk around or use entity pathfinding.
 
-A block entity cannot walk through the world like a mob. If the model needs real
-movement or AI, use an [entity](Entity-Guide).
+A block entity cannot walk through the world like a mob. If the model needs real movement or AI, use
+an [entity](Entity-Guide).
 
 ## 📁 Pack Structure
 
@@ -39,8 +39,7 @@ my_pack:block_entity/shrine
 ```
 
 The render profile uses the same ID, so it belongs at
-`render_profiles/block_entity/shrine.json`. There is no field to point it
-somewhere else.
+`render_profiles/block_entity/shrine.json`. There is no field to point it somewhere else.
 
 ## 📄 Example Profile
 
@@ -70,8 +69,7 @@ This expects the model at:
 assets/my_pack/easy_model_entities/models/shrine.bbmodel
 ```
 
-Add `dimensions` and `rendering` only when the default 1-block bounds do not fit
-the model.
+Add `dimensions` and `rendering` only when the default 1-block bounds do not fit the model.
 
 Data pack server profile:
 
@@ -117,17 +115,17 @@ With an explicit position:
 
 ## 🎞️ Random Idle
 
-Use `animated_randomly` in the server profile for EME host block entities.
-The client plays short animation bursts and rests between them, which is useful
-for shrines, mimics, and small decoration movement.
+Use `animated_randomly` in the server profile for EME host block entities. The client plays short
+animation bursts and rests between them, which is useful for shrines, mimics, and small decoration
+movement.
 
-For render-only integrations, such as your own block entity rendered through
-EME, use `random_idle` in the render profile.
+For render-only integrations, such as your own block entity rendered through EME, use `random_idle`
+in the render profile.
 
 ## 🧩 Developer Integration
 
-Custom block entities implement `EasyModelRenderable`. Use the block entity
-render delegate in the renderer:
+Custom block entities implement `EasyModelRenderable`. Use the block entity render delegate in the
+renderer:
 
 ```java
 public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity> {

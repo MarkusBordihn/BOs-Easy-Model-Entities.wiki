@@ -1,13 +1,12 @@
 # Developer Integration
 
-This page is for mod developers who want to render their own entities or block
-entities through Easy Model Entities. EME handles profile loading, model baking,
-basic animation, and rendering; your mod keeps ownership of its gameplay logic.
+This page is for mod developers who want to render their own entities or block entities through Easy
+Model Entities. EME handles profile loading, model baking, basic animation, and rendering; your mod
+keeps ownership of its gameplay logic.
 
 ## 📦 Dependency
 
-Artifacts are split by loader. Use the artifact that matches your Minecraft and
-EME version.
+Artifacts are split by loader. Use the artifact that matches your Minecraft and EME version.
 
 Common:
 
@@ -27,9 +26,26 @@ Forge:
 implementation fg.deobf("de.markusbordihn.easymodelentities:easy_model_entities-forge-${minecraft_version}:${easy_model_entities_version}")
 ```
 
-The current published version is `1.5.0`. When you cannot bundle the common
-artifact, integrate the loader-specific code only against the Forge/Fabric jars
-and keep your shared/common module free of any EME references.
+The current published version is `1.7.0`. When you cannot bundle the common artifact, integrate the
+loader-specific code only against the Forge/Fabric jars and keep your shared/common module free of
+any EME references.
+
+## 🔒 API Stability
+
+`EasyModelApiContract.apiVersion()` returns the version of the Java API, which is independent of
+`schemaVersion()` (the data pack and resource pack format) and of the mod version. A breaking change
+to the API raises its major part, so an integration can check it at runtime:
+
+```java
+if (!EasyModelApiContract.apiVersion().startsWith("1.")) {
+  // built against a different EME API, disable the integration
+}
+```
+
+Stable packages are `de.markusbordihn.easymodelentities.api`, `api.client` and
+`api.data.client`, together with the data types they expose: `Vec3f`,
+`ModelPartType`, `ModelBounds`, `ModelBodyType` and `EasyModelEntityProfile`. Every other package is
+internal and can change in any release.
 
 ## 🧩 Renderable Objects
 
@@ -50,8 +66,8 @@ public class MyBlockEntity extends BlockEntity implements EasyModelRenderable {
 
 If the server profile and render profile use the same ID,
 `getEasyModelProfileId()` is enough. Override `getEasyModelRenderProfileId()`,
-`getEasyModelVersion()`, or `getEasyModelAnimationState()` only when the runtime
-state differs from the server profile.
+`getEasyModelVersion()`, or `getEasyModelAnimationState()` only when the runtime state differs from
+the server profile.
 
 ## 🧍 Entity Renderer
 
@@ -84,15 +100,14 @@ public class MyEntityRenderer extends EntityRenderer<MyEntity> {
 
 Pack-side setup and command examples are in [Entities](Entity-Guide).
 
-Current EME host entities only provide static and generic ground behavior. Mods
-that need swimming, flying, projectiles, vehicles, or custom AI should keep
-their own entity class and use EME as the render/profile layer.
+Current EME host entities only provide static and generic ground behavior. Mods that need swimming,
+flying, projectiles, vehicles, or custom AI should keep their own entity class and use EME as the
+render/profile layer.
 
 ## 🎯 Render Without A Renderable Host
 
-When your object cannot implement `EasyModelRenderable` (for example a foreign
-entity you do not own, or a GUI preview), render a profile directly by its ID.
-The host object is not needed at all:
+When your object cannot implement `EasyModelRenderable` (for example a foreign entity you do not
+own, or a GUI preview), render a profile directly by its ID. The host object is not needed at all:
 
 ```java
 boolean rendered =
@@ -105,13 +120,12 @@ if (!rendered) {
 }
 ```
 
-`render` returns `false` when neither a server profile nor a client render
-profile is available for the ID, so you can fall back cleanly. It resolves the
-model client-side and therefore also works on clients connected to a dedicated
-server, where the datapack profile list is not present.
+`render` returns `false` when neither a server profile nor a client render profile is available for
+the ID, so you can fall back cleanly. It resolves the model client-side and therefore also works on
+clients connected to a dedicated server, where the datapack profile list is not present.
 
-Pass the host entity to the entity overload to keep the automatic locomotion and
-idle animation (limb swing, airborne motion) that EME derives from the entity:
+Pass the host entity to the entity overload to keep the automatic locomotion and idle animation
+(limb swing, airborne motion) that EME derives from the entity:
 
 ```java
 boolean rendered =
@@ -119,21 +133,21 @@ boolean rendered =
     entity, profileId, poseStack, buffer, packedLight, bodyYaw, partialTick, options);
 ```
 
-The plain profile-id overload is motion-free and is the right choice for GUI
-previews; the entity overload is the right choice for in-world hosts.
+The plain profile-id overload is motion-free and is the right choice for GUI previews; the entity
+overload is the right choice for in-world hosts.
 
 ## 📏 Overall Scale
 
-`EasyModelEntityRenderOptions` carries an optional uniform scale. Prefer it over
-scaling the `PoseStack` yourself so the ground offset stays consistent:
+`EasyModelEntityRenderOptions` carries an optional uniform scale. Prefer it over scaling the
+`PoseStack` yourself so the ground offset stays consistent:
 
 ```java
 EasyModelEntityRenderOptions options =
   EasyModelEntityRenderOptions.DEFAULT.withScale(2.0f);
 ```
 
-The default (`null`) leaves the profile's own render scale unchanged. The option
-scale multiplies it and stacks with per-part `EasyModelPartTransform` scale.
+The default (`null`) leaves the profile's own render scale unchanged. The option scale multiplies it
+and stacks with per-part `EasyModelPartTransform` scale.
 
 ## 🧱 Block Entity Renderer
 
@@ -189,13 +203,12 @@ For render-only integrations, use `random_idle` in the render profile:
 ```
 
 The block entity delegate schedules the idle animation client-side when
-`animation.mode` is `random_idle` and no explicit `animationTicks` override is
-provided.
+`animation.mode` is `random_idle` and no explicit `animationTicks` override is provided.
 
 ## ⚙️ Custom Part Animation
 
-Mods can return transforms per model part. The baked model is unchanged; the
-transform is applied only for the current render call.
+Mods can return transforms per model part. The baked model is unchanged; the transform is applied
+only for the current render call.
 
 ```java
 EasyModelPartAnimator animator =
@@ -214,15 +227,14 @@ EasyModelBlockEntityRenderOptions options =
 this.delegate.render(blockEntity, partialTick, poseStack, buffer, packedLight, options);
 ```
 
-The animator receives an `EasyModelPartAnimationContext` with part name, body
-type, `limbSwing`, `limbSwingAmount`, `ageInTicks`, and `automaticTransform`.
-Use `automaticTransform` when your transform should build on EME's automatic
-animation.
+The animator receives an `EasyModelPartAnimationContext` with part name, body type, `limbSwing`,
+`limbSwingAmount`, `ageInTicks`, and `automaticTransform`. Use `automaticTransform` when your
+transform should build on EME's automatic animation.
 
 ## ➕ Add Or Replace
 
-`EasyModelPartAnimationMode.ADD` is the default. The animator result is added to
-the automatic EME transform.
+`EasyModelPartAnimationMode.ADD` is the default. The animator result is added to the automatic EME
+transform.
 
 ```java
 EasyModelBlockEntityRenderOptions options =
@@ -231,9 +243,8 @@ EasyModelBlockEntityRenderOptions options =
     .withPartAnimationMode(EasyModelPartAnimationMode.ADD);
 ```
 
-`EasyModelPartAnimationMode.REPLACE` replaces the automatic transform for that
-part. `context.automaticTransform()` is still available if the animator wants to
-reuse it manually.
+`EasyModelPartAnimationMode.REPLACE` replaces the automatic transform for that part.
+`context.automaticTransform()` is still available if the animator wants to reuse it manually.
 
 ```java
 EasyModelBlockEntityRenderOptions options =
@@ -253,15 +264,15 @@ EasyModelEntityRenderOptions options =
 this.delegate.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight, options);
 ```
 
-Set `animation.mode` to `none` in the render profile when EME should not create
-automatic transforms at all.
+Set `animation.mode` to `none` in the render profile when EME should not create automatic transforms
+at all.
 
 ## 🧩 Offset, Scale, And Visibility
 
-`EasyModelPartTransform` carries more than rotation. It also has a per-part offset
-(additive, in model/pixel units), scale (multiplicative, `1,1,1` is unchanged),
-and a visibility flag. An invisible part hides its whole subtree. Use the helper
-methods so you never write the full constructor:
+`EasyModelPartTransform` carries more than rotation. It also has a per-part offset (additive, in
+model/pixel units), scale (multiplicative, `1,1,1` is unchanged), and a visibility flag. An
+invisible part hides its whole subtree. Use the helper methods so you never write the full
+constructor:
 
 ```java
 EasyModelPartAnimator animator =
@@ -272,8 +283,8 @@ EasyModelPartAnimator animator =
       .withVisible(!"left_arm".equals(context.partName()));
 ```
 
-In `ADD` mode offsets add, scales multiply, and visibility is AND-ed with EME's
-automatic transform; in `REPLACE` mode the animator transform is used directly.
+In `ADD` mode offsets add, scales multiply, and visibility is AND-ed with EME's automatic transform;
+in `REPLACE` mode the animator transform is used directly.
 
 Host mods that already track per-part pose (for example Easy NPC) map 1:1:
 
@@ -309,11 +320,10 @@ List<EasyModelPartDefinition> roots = this.delegate.rootModelParts(blockEntity);
 List<EasyModelPartDefinition> parts = this.delegate.modelParts(blockEntity);
 ```
 
-Entity delegates expose the same methods for entity models. Each part exposes
-name, offset, rotation, and children. Cube and renderer internals stay hidden.
+Entity delegates expose the same methods for entity models. Each part exposes name, offset,
+rotation, and children. Cube and renderer internals stay hidden.
 
-Each part also maps its name to a semantic slot, so hosts do not need their own
-bone-name table:
+Each part also maps its name to a semantic slot, so hosts do not need their own bone-name table:
 
 ```java
 ModelPartType slot = part.semanticType();
@@ -322,13 +332,95 @@ ModelPartType slot = part.semanticType();
 Names follow the canonical `ModelPartType` set (`head`, `body`, `left_arm`,
 `right_arm`, `left_leg`, `right_leg`, `front_left_leg`, `back_right_leg`,
 `left_wing`, `right_wing`, `tail`, `tail_fin`, ...). Unknown names resolve to
-`ModelPartType.UNKNOWN`. Author your models with these bone names for consistent
-automatic animation and host mapping.
+`ModelPartType.UNKNOWN`. Author your models with these bone names for consistent automatic animation
+and host mapping.
+
+## 👀 Head Look
+
+By default the renderer reads the look direction from the rendered entity and turns a `head` bone
+within the same limits as a vanilla head. Supply your own direction, or keep the head fixed to the
+body:
+
+```java
+EasyModelEntityRenderOptions looking =
+  EasyModelEntityRenderOptions.DEFAULT.withHeadLook(EasyModelHeadLook.of(yaw, pitch));
+
+EasyModelEntityRenderOptions fixed =
+  EasyModelEntityRenderOptions.DEFAULT.withHeadLook(EasyModelHeadLook.NONE);
+```
+
+Yaw and pitch are in degrees and relative to the body. `EasyModelHeadLook.NONE`
+keeps the head fixed; leaving the option unset (`null`) keeps the automatic behavior.
+
+## 🎬 Forcing An Animation State
+
+Instead of implementing `getEasyModelAnimationState()`, an integration can force a state per render
+call:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT.withAnimationState(EasyModelAnimationStates.ATTACK);
+```
+
+The constants live in `EasyModelAnimationStates` (`AUTO`, `IDLE`, `WALK`, `RUN`,
+`SWIM`, `FLY`, `ATTACK`, `HURT`, `DEATH`). A state without a matching keyframe clip falls back to
+the automatic behavior.
+
+## 🖐️ Part Poses And Item Anchors
+
+To attach held items or other objects to an animated bone, register a pose listener. It is called
+with the final pose of the requested parts while the model is rendered:
+
+```java
+EasyModelPartPoseListener listener =
+  new EasyModelPartPoseListener() {
+
+    @Override
+    public boolean wantsPart(String partName) {
+      return "right_hand".equals(partName);
+    }
+
+    @Override
+    public void onPartPose(EasyModelPartPose partPose) {
+      MyRenderer.this.rightHandPose = partPose;
+    }
+  };
+
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT.withPartPoseListener(listener);
+```
+
+`EasyModelPartPose` carries the part name and its accumulated transform, so the item can be drawn in
+the same `PoseStack` frame. Restrict `wantsPart` to the bones you actually need; it is called for
+every part of every rendered model.
+
+When you only need the resolved anchor bone for an arm, ask the client API. A dedicated
+`right_item`/`left_item` bone takes precedence over the `*_hand` and
+`*_arm` fallback, and the lookup is cached per profile:
+
+```java
+Optional<EasyModelItemAnchor> anchor =
+  EasyModelEntitiesClientApi.getItemAnchor(profileId, HumanoidArm.RIGHT);
+```
+
+## 🧱 Block Entity Options
+
+`EasyModelBlockEntityRenderOptions` supports the same building blocks as the entity options — yaw,
+uniform scale, animation ticks, part animator and mode, pose listener, and a forced animation state:
+
+```java
+EasyModelBlockEntityRenderOptions options =
+  EasyModelBlockEntityRenderOptions.DEFAULT
+    .withYawDegrees(180.0f)
+    .withScale(0.75f)
+    .withPartPoseListener(listener)
+    .withAnimationState(EasyModelAnimationStates.IDLE);
+```
 
 ## 📐 Client Metadata
 
-Client-side model metadata resolves through render profiles, so it is available
-even when the datapack profile list is not (dedicated-server clients):
+Client-side model metadata resolves through render profiles, so it is available even when the
+datapack profile list is not (dedicated-server clients):
 
 ```java
 Optional<ModelBounds> bounds = EasyModelEntitiesClientApi.getModelBounds(profileId);
@@ -337,9 +429,18 @@ Optional<ModelBodyType> bodyType = EasyModelEntitiesClientApi.getBodyType(profil
 ```
 
 `getModelBounds` returns the raw baked width/height/depth; `getDisplayedBounds`
-returns the same bounds already multiplied by the profile's render scale, which
-is what a preview needs to fit the model uniformly. `getBodyType` returns the
-body type used for automatic animation and part mapping.
+returns the same bounds already multiplied by the profile's render scale, which is what a preview
+needs to fit the model uniformly. `getBodyType` returns the body type used for automatic animation
+and part mapping.
+
+To build a selection or preview list on a client connected to a dedicated server, where the datapack
+profile list is empty, list the render profiles instead:
+
+```java
+List<ResourceLocation> ids = EasyModelEntitiesClientApi.listRenderableProfileIds();
+List<ResourceLocation> entities =
+  EasyModelEntitiesClientApi.listRenderableProfileIds(ModelType.ENTITY);
+```
 
 ## 🧰 Server API
 
@@ -354,8 +455,8 @@ Optional<ResourceLocation> currentProfile = EasyModelBlockEntitiesApi.getProfile
 boolean changed = EasyModelBlockEntitiesApi.setProfileId(blockEntity, profileId);
 ```
 
-To discover available profiles, for example to build a selection or preview list,
-use the read-only catalog helpers. They return only active profiles:
+To discover available profiles, for example to build a selection or preview list, use the read-only
+catalog helpers. They return only active profiles:
 
 ```java
 List<EasyModelEntityProfile> all = EasyModelEntitiesApi.listProfiles();
@@ -363,22 +464,19 @@ List<EasyModelEntityProfile> quadrupeds = EasyModelEntitiesApi.listProfiles(Mode
 List<ResourceLocation> ids = EasyModelEntitiesApi.listProfileIds();
 ```
 
-A mod can then keep its own entity, store the chosen profile ID, and render it
-through `EasyModelRenderable` plus the render delegate.
+A mod can then keep its own entity, store the chosen profile ID, and render it through
+`EasyModelRenderable` plus the render delegate.
 
-`listProfiles`/`listProfileIds`/`getProfile` read datapack (server) profiles.
-They are populated on the server and, in single-player, on the integrated
-client. On a client connected to a **dedicated server** they are empty, because
-datapack profiles are not shipped to clients. If you need a selection list on
-such clients, sync it yourself (for example through your menu/screen data) the
+`listProfiles`/`listProfileIds`/`getProfile` read datapack (server) profiles. They are populated on
+the server and, in single-player, on the integrated client. On a client connected to a **dedicated
+server** they are empty, because datapack profiles are not shipped to clients. If you need a
+selection list on such clients, sync it yourself (for example through your menu/screen data) the
 same way Easy NPC does. Rendering and client metadata (`render`,
-`getModelBounds`, `getBodyType`) do not need this list and work from render
-profiles.
+`getModelBounds`, `getBodyType`) do not need this list and work from render profiles.
 
-For custom entities and block entities, `EasyModelRenderable` plus the render
-delegate is usually the only integration needed.
+For custom entities and block entities, `EasyModelRenderable` plus the render delegate is usually
+the only integration needed.
 
-`external_owner` and several non-ground presets are currently WIP from a host
-behavior perspective. They are useful for schemas, render defaults, and
-mod-owned integrations, but should not be documented as complete built-in mob
-behavior yet.
+`external_owner` and several non-ground presets are currently WIP from a host behavior perspective.
+They are useful for schemas, render defaults, and mod-owned integrations, but should not be
+documented as complete built-in mob behavior yet.

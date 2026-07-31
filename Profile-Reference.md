@@ -1,7 +1,6 @@
 # Profile Reference
 
-This page summarizes the current profile fields, IDs, presets, animation modes,
-and pack paths.
+This page summarizes the current profile fields, IDs, presets, animation modes, and pack paths.
 
 ## 📁 Server Profiles
 
@@ -32,24 +31,21 @@ Block entity profiles ignore entity movement, behavior, and attributes.
 
 ## 🪄 Generated Defaults
 
-For pack authors, most fields are optional because EME derives them from the
-profile ID and preset.
+For pack authors, most fields are optional because EME derives them from the profile ID and preset.
 
 Server profile defaults:
 
 - `schema_version`: defaults to the current schema.
 - `version`: defaults to an empty string.
 - The render profile ID is always the server profile ID.
-- `entity.type`, `entity.movement_type`, and `entity.body_type`: generated from
-  the entity preset.
-- `block_entity.type` and `block_entity.body_type`: generated from the block
-  entity preset.
+- `entity.type`, `entity.movement_type`, and `entity.body_type`: generated from the entity preset.
+- `block_entity.type` and `block_entity.body_type`: generated from the block entity preset.
 - `dimensions`: generated from the preset; block entities default to
   `width: 1.0`, `height: 1.0`, `eye_height: 0.5`.
 - `movement`: generated from the movement type.
 - `behavior`: generated from the preset and movement type.
-- `attributes`: defaults to `max_health: 10.0`, movement speed from `movement`,
-  and `follow_range: 16.0`.
+- `attributes`: defaults to `max_health: 10.0`, movement speed from `movement`, and
+  `follow_range: 16.0`.
 
 Render profile defaults:
 
@@ -125,8 +121,8 @@ Example:
 More context is available in [Block Entities](Block-Entity-Guide).
 
 - `static`: static EME host block entity.
-- `ticking`: WIP for pack-authored behavior; the host type has client and
-  server tick support, but no built-in visible behavior yet.
+- `ticking`: WIP for pack-authored behavior; the host type has client and server tick support, but
+  no built-in visible behavior yet.
 - `animated`: continuously animated EME host block entity.
 - `animated_randomly`: client-side random idle animation with pauses.
 
@@ -159,25 +155,21 @@ Stable presets for pack authors:
 
 WIP presets:
 
-- `custom`: supported by the parser, mainly useful for mod-owned profiles that
-  provide explicit host settings and dimensions.
+- `custom`: supported by the parser, mainly useful for mod-owned profiles that provide explicit host
+  settings and dimensions.
 - `aquatic_still`
-- `aquatic_swimming`: render/body preset exists, dedicated swimming movement is
-  not implemented yet.
+- `aquatic_swimming`: render/body preset exists, dedicated swimming movement is not implemented yet.
 - `arthropod_still`
-- `arthropod_wandering`: render/body preset exists, ground movement uses the
-  generic `ground_entity` host.
+- `arthropod_wandering`: render/body preset exists, ground movement uses the generic `ground_entity`
+  host.
 - `cuboid_still`
-- `cuboid_hopping`: render/body preset exists, dedicated hopping movement is not
-  implemented yet.
-- `floating_still`: render/body preset exists, dedicated floating movement is
-  not implemented yet.
+- `cuboid_hopping`: render/body preset exists, dedicated hopping movement is not implemented yet.
+- `floating_still`: render/body preset exists, dedicated floating movement is not implemented yet.
 - `winged_still`
-- `winged_wandering`: render/body preset exists, dedicated flying movement is
-  not implemented yet.
+- `winged_wandering`: render/body preset exists, dedicated flying movement is not implemented yet.
 - `winged_humanoid_still`
-- `winged_humanoid_wandering`: render/body preset exists, dedicated flying
-  movement is not implemented yet.
+- `winged_humanoid_wandering`: render/body preset exists, dedicated flying movement is not
+  implemented yet.
 
 Registered EME host entity type IDs:
 
@@ -199,15 +191,14 @@ Current body types:
 - `cuboid`
 - `floating`
 
-The `preset_type` determines the `body_type`, which in turn decides the required
-model parts (bones) and the procedural animation. See [Bones (Model Parts)](#-bones-model-parts).
+The `preset_type` determines the `body_type`, which in turn decides the required model parts (bones)
+and the procedural animation. See [Bones (Model Parts)](#-bones-model-parts).
 
 ## 🦴 Bones (Model Parts)
 
 EME matches Blockbench bones (groups) by name. Bone names are **case-insensitive**
-and surrounding whitespace is trimmed, so `Body`, `body`, and `BODY` all resolve
-to `body`. Use the names below to make a model work with a preset and its
-automatic animation.
+and surrounding whitespace is trimmed, so `Body`, `body`, and `BODY` all resolve to `body`. Use the
+names below to make a model work with a preset and its automatic animation.
 
 Recognized bone names:
 
@@ -218,13 +209,13 @@ Recognized bone names:
 - `middle_front_left_leg`, `middle_front_right_leg`, `middle_back_left_leg`,
   `middle_back_right_leg`
 - `left_wing`, `right_wing`
-- `tail`, `tail_fin` (any bone named `tail`/`tail_fin`, or starting with `tail_`,
-  ending with `_tail`, or containing `_tail_`, is animated as a tail)
+- `tail`, `tail_fin` (any bone named `tail`/`tail_fin`, or starting with `tail_`, ending with
+  `_tail`, or containing `_tail_`, is animated as a tail)
 
 ### Required Bones Per Body Type
 
-A model is rejected with `CLIENT_BODY_TYPE_MISMATCH` if a required bone is
-missing. A missing `root` is auto-created for `static` body types only.
+A model is rejected with `CLIENT_BODY_TYPE_MISMATCH` if a required bone is missing. A missing `root`
+is auto-created for `static` body types only.
 
 - `static` (presets `static`, `statue`, `custom`): none (`root` auto-created).
 - `biped` (presets `humanoid_still`, `humanoid_wandering`): `root`, `head`,
@@ -248,23 +239,23 @@ missing. A missing `root` is auto-created for `static` body types only.
 ### Animated Bones Per Body Type
 
 Beyond required bones, the procedural animation drives these parts when present.
-`_still` presets only play the idle animation; the matching moving preset
-(`_wandering`, `_swimming`, `_hopping`) adds the walk/swim animation. `tail`
+`_still` presets only play the idle animation; the matching moving preset (`_wandering`,
+`_swimming`, `_hopping`) adds the walk/swim animation. `tail`
 parts are animated for every non-static body type.
 
-- `biped`: walk swings `left_arm`, `right_arm`, `left_leg`, `right_leg`; idle
-  breathes `body` and `head`.
-- `quadruped`: walk swings all four `*_leg` bones (and `left_leg`/`right_leg`);
-  idle breathes `body` and `head`.
-- `winged`: walk swings `left_leg`/`right_leg` and flaps `left_wing`/`right_wing`;
-  idle flaps the wings and breathes `body` and `head`.
+- `biped`: walk swings `left_arm`, `right_arm`, `left_leg`, `right_leg`; idle breathes `body` and
+  `head`.
+- `quadruped`: walk swings all four `*_leg` bones (and `left_leg`/`right_leg`); idle breathes `body`
+  and `head`.
+- `winged`: walk swings `left_leg`/`right_leg` and flaps `left_wing`/`right_wing`; idle flaps the
+  wings and breathes `body` and `head`.
 - `winged_humanoid`: walk swings `left_arm`, `right_arm`, `left_leg`,
   `right_leg` and flaps the wings; idle flaps the wings and breathes `body` and
   `head`.
 - `arthropod`: walk swings all eight `*_leg` bones; idle breathes `body` and
   `head`.
-- `aquatic` and `amphibious`: sway the `tail`; idle breathes `body` and `head`.
-  Legs are not animated.
+- `aquatic` and `amphibious`: sway the `tail`; idle breathes `body` and `head`. Legs are not
+  animated.
 - `cuboid`: idle only, rocks `body` and tilts `head` like a lid.
 - `floating`: idle only, breathes `body` and `head`.
 - `static`: no animation.
@@ -281,11 +272,11 @@ Behavior modes:
 - `static`
 - `idle_only`
 - `ambient`
-- `external_owner`: WIP marker for mod-owned behavior; the current EME host
-  entities do not add special logic for it.
+- `external_owner`: WIP marker for mod-owned behavior; the current EME host entities do not add
+  special logic for it.
 
-For common pack use, presets usually provide good defaults. Override movement,
-behavior, or attributes only when the default behavior is not enough.
+For common pack use, presets usually provide good defaults. Override movement, behavior, or
+attributes only when the default behavior is not enough.
 
 ## 🎞️ Animation
 
@@ -307,44 +298,82 @@ Modes:
 - `none`: no built-in automatic animation.
 
 Animation is procedural and driven by `mode`, `swing_speed`, and
-`walk_speed_multiplier`. `random_idle` currently uses 53-tick bursts and waits
-200 to 400 ticks before starting another burst.
+`walk_speed_multiplier`. `random_idle` currently uses 53-tick bursts and waits 200 to 400 ticks
+before starting another burst.
 
 ### Standard Keyframe Clips
 
-In addition to the procedural layer, EME plays Blockbench keyframe animations
-with the standard names `idle`, `walk`, `swim`, `fly`, and `attack` directly from
-the `.bbmodel` file:
+In addition to the procedural layer, EME plays Blockbench keyframe animations with the standard
+names `idle`, `walk`, `swim`, `fly`, and `attack` directly from the `.bbmodel` file:
 
-- The clip is selected automatically: `idle` while standing, `walk` while
-  moving, `swim` while an aquatic or amphibious body moves, `fly` while a model
-  is airborne, `attack` while the entity is swinging.
-- `hurt` and `death` clips are loaded but never selected automatically. They only
-  play when a state is forced, see `set_animation` below.
-- Bones with keyframes in the active clip replace the procedural animation for
-  that bone; bones without keyframes keep the procedural animation.
-- Rotation and position channels are supported with linear and step
-  interpolation; other interpolation modes are treated as linear.
+- The clip is selected automatically: `idle` while standing, `walk` while moving, `swim` while an
+  aquatic or amphibious body moves, `fly` while a model is airborne, `attack` while the entity is
+  swinging.
+- `hurt` and `death` clips are loaded but never selected automatically. They only play when a state
+  is forced, see `set_animation` below.
+- Bones with keyframes in the active clip replace the procedural animation for that bone; bones
+  without keyframes keep the procedural animation.
+- Rotation and position channels are supported with linear and step interpolation; other
+  interpolation modes are treated as linear.
 - `walk` and `swim` clips are advanced by the distance walked (scaled by
   `swing_speed`), so the cadence matches the movement speed; `idle` and `fly`
   play in real time.
 - If the matching clip is missing, the procedural animation is used instead.
-- `/easy_model_entities set_animation <targets> <state>` forces a state
-  (`idle`, `walk`, `run`, `swim`, `fly`, `attack`, `hurt`, `death`, back to
-  `auto`) on host entities, for example to preview clips without moving the
-  entity.
+- `/easy_model_entities set_animation <targets> <state>` forces a state (`idle`, `walk`, `run`,
+  `swim`, `fly`, `attack`, `hurt`, `death`, back to
+  `auto`) on host entities, for example to preview clips without moving the entity.
 - Clips with other names are ignored and reported as a warning in
-  `validate_profiles`; Molang expressions, animation state machines, and effect
-  keyframes are not supported. For complex, custom animations use the render
-  API and drive them from your own mod.
+  `validate_profiles`; Molang expressions, animation state machines, and effect keyframes are not
+  supported. For complex, custom animations use the render API and drive them from your own mod.
+
+## 🩺 Diagnostics
+
+`/easy_model_entities validate_profiles` reports two levels. An **error** means the profile is
+inactive and cannot be summoned or placed; a **warning** means the profile still works but something
+is likely not what you intended:
+
+- Unknown field: a field name that EME does not know is ignored. This is almost always a typo
+  (`shadow_radus` instead of `shadow_radius`).
+- Missing `schema_version`: the current schema is assumed and **no migration is applied**. Add the
+  field to files written for an older EME version.
+- One-sided `version`: only the data pack or only the resource pack declares a
+  `version`, so the two are never checked against each other. Set it on both sides or on neither.
+- Missing texture: reported as an error, but the model still renders with a pink placeholder texture
+  so the shape stays recognizable.
+
+Files that cannot be loaded at all are listed as well, instead of being dropped silently:
+
+- A profile outside of `profiles/entity/` or `profiles/block_entity/`.
+- A render profile outside of `render_profiles/entity/` or
+  `render_profiles/block_entity/`; it can never match a server profile and is not offered in the
+  creative tabs.
+- A file name that cannot be used as a resource location; use lowercase letters, digits, `_`, `-`
+  and `/` only.
 
 ## 🎁 Bundled Examples
 
-The current examples use the namespace `easy_model_entities_examples`.
+The current examples use the namespace `easy_model_entities_examples`. Each one demonstrates
+something the others do not.
 
-Useful server profile IDs:
+Entities:
 
-- `easy_model_entities_examples:entity/training_dummy`
-- `easy_model_entities_examples:entity/little_explorer`
-- `easy_model_entities_examples:entity/stone_turtle`
-- `easy_model_entities_examples:block_entity/shrine`
+- `entity/training_dummy`: `statue` preset, 128×128 texture.
+- `entity/little_explorer`: biped with `idle` and `walk` clips.
+- `entity/stone_crawler`: `quadruped_wandering`.
+- `entity/stone_turtle`: amphibious with `idle` and `walk` clips.
+- `entity/custom_strider`: `preset_type: custom` with explicit host settings.
+- `entity/coral_drifter`: aquatic with a `swim` clip.
+- `entity/dawn_sparrow`: winged with a `fly` clip.
+- `entity/perched_sparrow`: a `*_still` preset with `idle_only` behavior.
+- `entity/skybound_wanderer`: winged humanoid with arms and wings.
+- `entity/dust_skitter`: arthropod with the eight-leg bone naming.
+- `entity/rune_cube`: cuboid.
+- `entity/wisp_lantern`: floating.
+- `entity/disguised_chestling`: multiple textures, a vanilla texture reference, and
+  `animation.idle_strength`.
+- `entity/orientation_test`: per-face UVs (`box_uv: false`).
+- `entity/text_example`: per-face UV mirroring.
+
+Block entities:
+
+- `block_entity/shrine`: `animated_randomly` preset with `animation.mode`.

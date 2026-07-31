@@ -1,7 +1,7 @@
 # Pack Usage
 
-This page is for players and pack authors who want to use Easy Model Entities
-with resource packs and data packs only. You do not need Java code for this.
+This page is for players and pack authors who want to use Easy Model Entities with resource packs
+and data packs only. You do not need Java code for this.
 
 > If you build your model in Blockbench, the
 > [Blockbench Plugin](Blockbench-Plugin) writes all of these files for you.
@@ -16,18 +16,17 @@ with resource packs and data packs only. You do not need Java code for this.
 
 ## 🧭 Entity Or Block Entity?
 
-Use an [entity](Entity-Guide) when your model should move, use pathfinding, or
-react like a mob. Entities are more flexible, but Minecraft has to manage them
-as moving objects.
+Use an [entity](Entity-Guide) when your model should move, use pathfinding, or react like a mob.
+Entities are more flexible, but Minecraft has to manage them as moving objects.
 
-Use a [block entity](Block-Entity-Guide) when your model stays at one block
-position. Block entities are often better for decorations, shrines, mimics, and
-machines because they do not need mob movement logic.
+Use a [block entity](Block-Entity-Guide) when your model stays at one block position. Block entities
+are often better for decorations, shrines, mimics, and machines because they do not need mob
+movement logic.
 
 Recommended stable starting points are `humanoid_wandering`,
 `quadruped_wandering`, `statue`, and the block entity preset
-`animated_randomly`. Some other presets already exist for schema and renderer
-support, but are still marked as WIP in the [Profile Reference](Profile-Reference).
+`animated_randomly`. Some other presets already exist for schema and renderer support, but are still
+marked as WIP in the [Profile Reference](Profile-Reference).
 
 ## 📁 File Structure
 
@@ -62,19 +61,57 @@ my_pack:shrine
 
 Model IDs do not include `.bbmodel`. Texture IDs do include `.png`.
 
+## 🔤 Allowed Names And Characters
+
+File names, folder names, namespaces and every ID inside a profile follow the Minecraft rules for
+resource locations:
+
+| Part               | Allowed characters               |
+|--------------------|----------------------------------|
+| Namespace          | `a-z`, `0-9`, `_`, `-`, `.`      |
+| Path and file name | `a-z`, `0-9`, `_`, `-`, `.`, `/` |
+
+No uppercase letters, no spaces, and no umlauts, accents or other non-ASCII characters —
+`Bär Wächter.json`, `My Block.json` and `モデル.json` are all invalid.
+
+**Important:** Minecraft removes files with invalid names while it reads the pack, before Easy Model
+Entities ever sees them. The profile is then simply missing, and the only hint is a line in
+`logs/latest.log`:
+
+```text
+[Worker-Main-x/WARN]: Invalid path in pack: my_pack:.../Bär Wächter.json, ignoring
+```
+
+So rename the file rather than looking for an EME error message. IDs written *inside* a profile
+(`model`, `texture`, `entity.type`) are checked by EME itself, which deactivates the profile and
+logs the offending value.
+
+Convert special characters yourself when you write a pack by hand — `ä` → `ae`,
+`ö` → `oe`, `ü` → `ue`, `ß` → `ss`, accents to their base letter, spaces to `_`:
+
+```text
+Bär Wächter  ->  baer_waechter
+Café Crème   ->  cafe_creme
+```
+
+The [Blockbench Plugin](Blockbench-Plugin) does this conversion automatically for the profile ID it
+derives from the project name.
+
+Free text is not affected: `version` and in-game display names accept any language and any
+character. Bone and cube names inside the model may also use any character, but they are matched in
+lower case, and the body type parts (`head`, `body`, `left_arm`, …) must keep their English names to
+be animated.
+
 ## 🪶 Simplified Profiles
 
-For normal pack use, start with the small version. EME fills many fields from
-the preset:
+For normal pack use, start with the small version. EME fills many fields from the preset:
 
 - `schema_version` defaults to the current schema.
 - `version` can stay empty unless you want client/server asset mismatch checks.
-- `dimensions`, `movement`, `behavior`, and `attributes` are generated from the
-  server preset.
-- `body_type`, `rendering`, and `animation` are generated from the render
-  preset.
-- `model` and `texture` can be generated from the render profile ID if your
-  files use the default paths.
+- `dimensions`, `movement`, `behavior`, and `attributes` are generated from the server preset.
+- `body_type`, `rendering`, and `animation` are generated from the render preset.
+- `model` and `texture` can be generated from the render profile ID if your files use the default
+  paths.
 
 Practical entity setup with default model and texture paths:
 
@@ -103,8 +140,8 @@ Render profile:
 }
 ```
 
-Practical block entity setup keeps the texture explicit, because block textures
-usually live under `textures/block`:
+Practical block entity setup keeps the texture explicit, because block textures usually live under
+`textures/block`:
 
 ```json
 {
@@ -124,8 +161,8 @@ usually live under `textures/block`:
 }
 ```
 
-The longer examples below show fields that an exporter may generate when the
-model needs custom dimensions, bounds, versions, or animation tuning.
+The longer examples below show fields that an exporter may generate when the model needs custom
+dimensions, bounds, versions, or animation tuning.
 
 ## 🧍 Entity Example
 
@@ -202,23 +239,20 @@ Place it in game:
 /easy_model_entities place_block my_pack:block_entity/shrine
 ```
 
-`animated_randomly` selects the EME host block entity that supports random idle
-animation. The client plays a short idle burst and then waits before playing it
-again.
+`animated_randomly` selects the EME host block entity that supports random idle animation. The
+client plays a short idle burst and then waits before playing it again.
 
 ## 🎞️ Animation Modes
 
-- `automatic`: EME picks the standard animation from the preset and entity
-  state.
+- `automatic`: EME picks the standard animation from the preset and entity state.
 - `random_idle`: plays short idle bursts with pauses between them.
-- `none`: disables built-in automatic animation. This is mainly useful for mods
-  that animate model parts from Java.
+- `none`: disables built-in automatic animation. This is mainly useful for mods that animate model
+  parts from Java.
 
 If the `.bbmodel` contains Blockbench keyframe animations named `idle`, `walk`,
-`swim`, `fly`, or `attack`, EME plays them automatically instead of the
-procedural animation for the animated bones. `hurt` and `death` clips are loaded
-but only play when forced with `set_animation`. Clips with other names are
-ignored; see the
+`swim`, `fly`, or `attack`, EME plays them automatically instead of the procedural animation for the
+animated bones. `hurt` and `death` clips are loaded but only play when forced with `set_animation`.
+Clips with other names are ignored; see the
 [Profile Reference](Profile-Reference.md#standard-keyframe-clips) for details.
 
 ## 🛠️ Useful Commands
@@ -234,6 +268,13 @@ Validate loaded profiles:
 ```mcfunction
 /easy_model_entities validate_profiles
 ```
+
+Errors mean the profile cannot be used at all. Warnings mean it still works but something is
+probably wrong: a misspelled field name, a missing `schema_version`, or a `version` that only one of
+the two packs declares. Files that were skipped entirely, for example a profile placed outside of
+the `entity` and `block_entity`
+folders, are listed here as well. See
+[Diagnostics](Profile-Reference.md#-diagnostics) for the full list.
 
 Debug one profile:
 
@@ -253,8 +294,8 @@ Place a block entity:
 /easy_model_entities place_block my_pack:block_entity/shrine
 ```
 
-Force an animation state on host entities, for example to preview a keyframe
-clip without moving the entity:
+Force an animation state on host entities, for example to preview a keyframe clip without moving the
+entity:
 
 ```mcfunction
 /easy_model_entities set_animation @e[distance=..8] walk
@@ -262,20 +303,19 @@ clip without moving the entity:
 ```
 
 Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `attack`,
-`hurt`, `death`. `walk`/`run` play the `walk` clip, `swim` and `fly` play their
-matching clips, and `auto` returns to automatic selection. States without a
-matching clip in the model fall back to the automatic behavior.
+`hurt`, `death`. `walk`/`run` play the `walk` clip, `swim` and `fly` play their matching clips, and
+`auto` returns to automatic selection. States without a matching clip in the model fall back to the
+automatic behavior.
 
 ## 🎁 Bundled Examples
 
-The bundled examples use the namespace `easy_model_entities_examples`. You can
-use them as templates for your own pack. See [Demo Commands](Demo) for the exact
-commands.
+The bundled examples use the namespace `easy_model_entities_examples`. You can use them as templates
+for your own pack. See [Demo Commands](Demo) for the exact commands.
 
 ## 🧰 Blockbench Plugin
 
-The [Blockbench Plugin](Blockbench-Plugin) exports the current Blockbench project
-as a ready-to-install data pack and resource pack, so you do not have to write
-any of the JSON above by hand. That page covers installing the plugin, the
-supported model formats, useful bone names, the animation clip names, and the
-export types — including update exports that rebuild only one of the two packs.
+The [Blockbench Plugin](Blockbench-Plugin) exports the current Blockbench project as a
+ready-to-install data pack and resource pack, so you do not have to write any of the JSON above by
+hand. That page covers installing the plugin, the supported model formats, useful bone names, the
+animation clip names, and the export types — including update exports that rebuild only one of the
+two packs.
