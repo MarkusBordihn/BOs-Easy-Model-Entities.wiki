@@ -37,15 +37,13 @@ any EME references.
 to the API raises its major part, so an integration can check it at runtime:
 
 ```java
-if (!EasyModelApiContract.apiVersion().startsWith("1.")) {
+if (!EasyModelApiContract.apiVersion().startsWith("2.")) {
   // built against a different EME API, disable the integration
 }
 ```
 
-Stable packages are `de.markusbordihn.easymodelentities.api`, `api.client` and
-`api.data.client`, together with the data types they expose: `Vec3f`,
-`ModelPartType`, `ModelBounds`, `ModelBodyType` and `EasyModelEntityProfile`. Every other package is
-internal and can change in any release.
+Stable packages are `de.markusbordihn.easymodelentities.api` and its `api.client`, `api.data` and
+`api.data.client` subpackages. Every other EME package is internal and can change in any release.
 
 ## 🧩 Renderable Objects
 
@@ -66,8 +64,8 @@ public class MyBlockEntity extends BlockEntity implements EasyModelRenderable {
 
 If the server profile and render profile use the same ID,
 `getEasyModelProfileId()` is enough. Override `getEasyModelRenderProfileId()`,
-`getEasyModelVersion()`, or `getEasyModelAnimationState()` only when the runtime state differs from
-the server profile.
+`getEasyModelVersion()`, or `getEasyModelAnimation()` only when the runtime state differs from the
+server profile.
 
 ## 🧍 Entity Renderer
 
@@ -352,19 +350,69 @@ EasyModelEntityRenderOptions fixed =
 Yaw and pitch are in degrees and relative to the body. `EasyModelHeadLook.NONE`
 keeps the head fixed; leaving the option unset (`null`) keeps the automatic behavior.
 
-## 🎬 Forcing An Animation State
+## 🎬 Selecting And Playing Animations
 
-Instead of implementing `getEasyModelAnimationState()`, an integration can force a state per render
-call:
+Instead of implementing `getEasyModelAnimation()`, an integration can force a state per render call:
 
 ```java
 EasyModelEntityRenderOptions options =
-  EasyModelEntityRenderOptions.DEFAULT.withAnimationState(EasyModelAnimationStates.ATTACK);
+  EasyModelEntityRenderOptions.DEFAULT.withAnimation(EasyModelAnimation.ATTACK);
 ```
 
-The constants live in `EasyModelAnimationStates` (`AUTO`, `IDLE`, `WALK`, `RUN`,
-`SWIM`, `FLY`, `ATTACK`, `HURT`, `DEATH`). A state without a matching keyframe clip falls back to
-the automatic behavior.
+`EasyModelAnimation` provides `AUTO`, `IDLE`, `WALK`, `RUN`, `SWIM`, `FLY`, `ATTACK`, `HURT`,
+`DEATH`, and `SIT`. Custom Blockbench clips are selected with
+`EasyModelAnimation.named("wave")`. Missing standard clips use body-type-aware procedural fallbacks;
+a model-defined clip with the same name takes precedence.
+
+For playback that survives across render calls, use the client API:
+
+```java
+EasyModelEntitiesClientApi.playAnimation(
+  entity,
+  EasyModelAnimation.named("wave"));
+
+EasyModelEntitiesClientApi.playAnimation(
+  entity,
+  EasyModelAnimation.named("wave"),
+  EasyModelAnimationPlaybackMode.LOOP,
+  EasyModelAnimationTransition.DEFAULT);
+
+EasyModelEntitiesClientApi.playAnimation(
+  entity,
+  EasyModelAnimation.named("wave"),
+  EasyModelAnimationPlayback.DEFAULT
+    .withMode(EasyModelAnimationPlaybackMode.REPEAT)
+    .withRepeat(3)
+    .withDuration(80.0f),
+  EasyModelAnimationTransition.DEFAULT);
+
+EasyModelEntitiesClientApi.restartAnimation(entity);
+EasyModelEntitiesClientApi.stopAnimation(entity);
+```
+
+The two-argument overload plays once, crossfades over 5 ticks, and returns to the host animation.
+The same overloads accept a `BlockEntity`. `LOOP` plays until stopped, while `REPEAT` uses a fixed
+repeat count. A positive duration in ticks caps every mode. After-current transitions wait for the
+next clip boundary and only one waiting request is retained.
+
+Operators and command blocks can send equivalent live playback events to clients currently tracking
+an entity or block entity:
+
+```mcfunction
+/easy_model_entities animation play entity @e[tag=performer] wave
+/easy_model_entities animation play entity @e[tag=performer] wave repeat 3 immediate 5 0
+/easy_model_entities animation play block ~ ~1 ~ idle loop immediate 5 40
+/easy_model_entities animation stop block ~ ~1 ~ after_current 5
+/easy_model_entities animation restart entity @e[tag=performer]
+/easy_model_entities animation set entity @e[tag=performer] idle
+/easy_model_entities animation set entity @e[tag=performer] sit
+```
+
+Commands require permission level 2. `play`, `stop`, and `restart` are not persisted or replayed to
+players who begin tracking later. `animation set` changes the synchronized host fallback state. The
+built-in fallback durations are 0.6 seconds for `attack`, 0.5 seconds for `hurt`, and one second for
+`death`, movement cycles, and `sit`. Explicit `loop` playback keeps looping movement poses and holds
+persistent poses such as `death` and `sit` until stopped.
 
 ## 🖐️ Part Poses And Item Anchors
 
@@ -406,7 +454,7 @@ Optional<EasyModelItemAnchor> anchor =
 ## 🧱 Block Entity Options
 
 `EasyModelBlockEntityRenderOptions` supports the same building blocks as the entity options — yaw,
-uniform scale, animation ticks, part animator and mode, pose listener, and a forced animation state:
+uniform scale, animation ticks, part animator and mode, pose listener, and a forced animation:
 
 ```java
 EasyModelBlockEntityRenderOptions options =
@@ -414,7 +462,7 @@ EasyModelBlockEntityRenderOptions options =
     .withYawDegrees(180.0f)
     .withScale(0.75f)
     .withPartPoseListener(listener)
-    .withAnimationState(EasyModelAnimationStates.IDLE);
+    .withAnimation(EasyModelAnimation.IDLE);
 ```
 
 ## 📐 Client Metadata
@@ -423,15 +471,21 @@ Client-side model metadata resolves through render profiles, so it is available 
 datapack profile list is not (dedicated-server clients):
 
 ```java
-Optional<ModelBounds> bounds = EasyModelEntitiesClientApi.getModelBounds(profileId);
-Optional<ModelBounds> displayed = EasyModelEntitiesClientApi.getDisplayedBounds(profileId);
-Optional<ModelBodyType> bodyType = EasyModelEntitiesClientApi.getBodyType(profileId);
+Optional<EasyModelBounds> bounds = EasyModelEntitiesClientApi.getModelBounds(profileId);
+Optional<EasyModelBounds> displayed = EasyModelEntitiesClientApi.getDisplayedBounds(profileId);
+Optional<EasyModelBodyType> bodyType = EasyModelEntitiesClientApi.getBodyType(profileId);
+List<EasyModelAnimationInfo> animations = EasyModelEntitiesClientApi.listAnimations(profileId);
+Optional<EasyModelAnimationInfo> wave =
+  EasyModelEntitiesClientApi.getAnimationInfo(profileId, "wave");
 ```
 
 `getModelBounds` returns the raw baked width/height/depth; `getDisplayedBounds`
 returns the same bounds already multiplied by the profile's render scale, which is what a preview
 needs to fit the model uniformly. `getBodyType` returns the body type used for automatic animation
-and part mapping.
+and part mapping. Animation info contains duration in seconds and ticks, loop behavior, Blockbench
+FPS and derived frame count, keyframe count, animated bone count, and whether the clip has a
+standard automatic name. `EasyModelAnimationInfo.type()` derives `STANDARD` or `CUSTOM` directly
+from the clip name, so callers cannot provide a conflicting classification.
 
 To build a selection or preview list on a client connected to a dedicated server, where the datapack
 profile list is empty, list the render profiles instead:
@@ -439,7 +493,7 @@ profile list is empty, list the render profiles instead:
 ```java
 List<ResourceLocation> ids = EasyModelEntitiesClientApi.listRenderableProfileIds();
 List<ResourceLocation> entities =
-  EasyModelEntitiesClientApi.listRenderableProfileIds(ModelType.ENTITY);
+  EasyModelEntitiesClientApi.listRenderableEntityProfileIds();
 ```
 
 ## 🧰 Server API
@@ -448,30 +502,34 @@ Server-side helpers:
 
 ```java
 boolean known = EasyModelEntitiesApi.hasProfile(profileId);
-Optional<EasyModelEntityProfile> profile = EasyModelEntitiesApi.getProfile(profileId);
+Optional<EasyModelProfileInfo> profile = EasyModelEntitiesApi.getProfileInfo(profileId);
 Optional<Entity> entity = EasyModelEntitiesApi.createEntity(level, profileId, position);
 
 Optional<ResourceLocation> currentProfile = EasyModelBlockEntitiesApi.getProfileId(blockEntity);
 boolean changed = EasyModelBlockEntitiesApi.setProfileId(blockEntity, profileId);
 ```
 
+`EasyModelProfileInfo` exposes the stable profile ID, model and body types, entity dimensions, and
+standing eye height without exposing EME's internal profile representation.
+
 To discover available profiles, for example to build a selection or preview list, use the read-only
 catalog helpers. They return only active profiles:
 
 ```java
-List<EasyModelEntityProfile> all = EasyModelEntitiesApi.listProfiles();
-List<EasyModelEntityProfile> quadrupeds = EasyModelEntitiesApi.listProfiles(ModelBodyType.QUADRUPED);
+List<EasyModelProfileInfo> all = EasyModelEntitiesApi.listProfileInfos();
+List<EasyModelProfileInfo> quadrupeds =
+  EasyModelEntitiesApi.listProfileInfos(EasyModelBodyType.QUADRUPED);
 List<ResourceLocation> ids = EasyModelEntitiesApi.listProfileIds();
 ```
 
 A mod can then keep its own entity, store the chosen profile ID, and render it through
 `EasyModelRenderable` plus the render delegate.
 
-`listProfiles`/`listProfileIds`/`getProfile` read datapack (server) profiles. They are populated on
-the server and, in single-player, on the integrated client. On a client connected to a **dedicated
-server** they are empty, because datapack profiles are not shipped to clients. If you need a
-selection list on such clients, sync it yourself (for example through your menu/screen data) the
-same way Easy NPC does. Rendering and client metadata (`render`,
+`listProfileInfos`/`listProfileIds`/`getProfileInfo` read datapack (server) profiles. They are
+populated on the server and, in single-player, on the integrated client. On a client connected to a
+**dedicated server** they are empty, because datapack profiles are not shipped to clients. If you
+need a selection list on such clients, sync it yourself (for example through your menu/screen data)
+the same way Easy NPC does. Rendering and client metadata (`render`,
 `getModelBounds`, `getBodyType`) do not need this list and work from render profiles.
 
 For custom entities and block entities, `EasyModelRenderable` plus the render delegate is usually

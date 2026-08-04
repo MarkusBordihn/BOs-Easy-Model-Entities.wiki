@@ -91,6 +91,47 @@ there is no near-duplicate to sift through:
 What each one shows is listed in
 [Bundled Examples](Profile-Reference.md#-bundled-examples).
 
+## Animation Fallback Test
+
+Summon an entity suited to the animation you want to test, then look at it while entering the
+command. Press Tab for the `targets` argument: the first suggestion is the EME UUID under the
+crosshair. If it moved slightly, EME also searches within one block of the sight line.
+
+The Little Explorer is useful for biped poses:
+
+```mcfunction
+/easy_model_entities summon easy_model_entities_examples:entity/little_explorer
+/easy_model_entities animation play entity <UUID> attack
+/easy_model_entities animation play entity <UUID> hurt
+/easy_model_entities animation play entity <UUID> death
+/easy_model_entities animation set entity <UUID> sit
+/easy_model_entities animation set entity <UUID> auto
+```
+
+The Stone Turtle demonstrates the quadruped sitting and movement poses:
+
+```mcfunction
+/easy_model_entities summon easy_model_entities_examples:entity/stone_turtle
+/easy_model_entities animation play entity <UUID> walk loop
+/easy_model_entities animation set entity <UUID> sit
+/easy_model_entities animation set entity <UUID> auto
+```
+
+Use the Coral Drifter and Dawn Sparrow for continuous swimming and flying fallbacks:
+
+```mcfunction
+/easy_model_entities summon easy_model_entities_examples:entity/coral_drifter
+/easy_model_entities animation play entity <UUID> swim loop
+/easy_model_entities animation stop entity <UUID>
+
+/easy_model_entities summon easy_model_entities_examples:entity/dawn_sparrow
+/easy_model_entities animation play entity <UUID> fly loop
+/easy_model_entities animation stop entity <UUID>
+```
+
+These commands also work when the `.bbmodel` has no matching clip. If it does contain one, the
+model-defined animation is used instead of the procedural fallback.
+
 ## 🧱 Test Block Entity
 
 ### Shrine

@@ -304,13 +304,13 @@ before starting another burst.
 ### Standard Keyframe Clips
 
 In addition to the procedural layer, EME plays Blockbench keyframe animations with the standard
-names `idle`, `walk`, `swim`, `fly`, and `attack` directly from the `.bbmodel` file:
+names `idle`, `walk`, `swim`, `fly`, `attack`, `hurt`, `death`, and `sit` directly from the
+`.bbmodel` file:
 
 - The clip is selected automatically: `idle` while standing, `walk` while moving, `swim` while an
   aquatic or amphibious body moves, `fly` while a model is airborne, `attack` while the entity is
   swinging.
-- `hurt` and `death` clips are loaded but never selected automatically. They only play when a state
-  is forced, see `set_animation` below.
+- `hurt`, `death`, and `sit` are selected explicitly through the API or animation commands.
 - Bones with keyframes in the active clip replace the procedural animation for that bone; bones
   without keyframes keep the procedural animation.
 - Rotation and position channels are supported with linear and step interpolation; other
@@ -318,13 +318,16 @@ names `idle`, `walk`, `swim`, `fly`, and `attack` directly from the `.bbmodel` f
 - `walk` and `swim` clips are advanced by the distance walked (scaled by
   `swing_speed`), so the cadence matches the movement speed; `idle` and `fly`
   play in real time.
-- If the matching clip is missing, the procedural animation is used instead.
+- If a standard clip is missing, EME provides a procedural fallback. These include stationary
+  `walk`/`run`, swimming, flying, attacks, a hurt reaction, a death fall, and body-type-specific
+  sitting poses. Model clips always take precedence.
 - `/easy_model_entities set_animation <targets> <state>` forces a state (`idle`, `walk`, `run`,
-  `swim`, `fly`, `attack`, `hurt`, `death`, back to
+  `swim`, `fly`, `attack`, `hurt`, `death`, `sit`, back to
   `auto`) on host entities, for example to preview clips without moving the entity.
-- Clips with other names are ignored and reported as a warning in
-  `validate_profiles`; Molang expressions, animation state machines, and effect keyframes are not
-  supported. For complex, custom animations use the render API and drive them from your own mod.
+- `/easy_model_entities animation play entity <targets> <animation>` starts live playback. Add
+  `once`, `loop`, or `repeat`; use `animation stop` and `animation restart` to control it.
+- Custom named clips can be played through the live playback API and command. Molang expressions,
+  animation state machines, and effect keyframes are not supported.
 
 ## 🩺 Diagnostics
 

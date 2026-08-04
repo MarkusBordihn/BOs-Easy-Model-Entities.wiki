@@ -104,12 +104,16 @@ one it knows:
 | `swim`   | moving in water      |
 | `fly`    | flying               |
 | `attack` | attacking            |
+| `hurt`   | explicitly selected  |
+| `death`  | explicitly selected  |
+| `sit`    | explicitly selected  |
 
-`hurt` and `death` are loaded as well, but the mod does not trigger them on its own — they need
-`/easy_model_entities set_animation` or a mod driving them.
+`hurt`, `death`, and `sit` need an animation command or a mod driving them. If one of the standard
+clips is missing, EME uses a procedural fallback suitable for the configured body type. A model clip
+with the same name always takes precedence.
 
-Clips with any other name are ignored. There are no state machines and no Molang; a model without a
-matching clip falls back to the procedural animation layer.
+Custom clip names can be played explicitly through the live playback command or API. There are no
+state machines and no Molang.
 
 ## 📤 Export Types
 

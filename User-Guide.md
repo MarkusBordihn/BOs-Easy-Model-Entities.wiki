@@ -249,10 +249,9 @@ client plays a short idle burst and then waits before playing it again.
 - `none`: disables built-in automatic animation. This is mainly useful for mods that animate model
   parts from Java.
 
-If the `.bbmodel` contains Blockbench keyframe animations named `idle`, `walk`,
-`swim`, `fly`, or `attack`, EME plays them automatically instead of the procedural animation for the
-animated bones. `hurt` and `death` clips are loaded but only play when forced with `set_animation`.
-Clips with other names are ignored; see the
+If the `.bbmodel` contains Blockbench keyframe animations named `idle`, `walk`, `swim`, `fly`,
+`attack`, `hurt`, `death`, or `sit`, EME uses them instead of the matching procedural fallback.
+`hurt`, `death`, and `sit` play when explicitly selected. See the
 [Profile Reference](Profile-Reference.md#standard-keyframe-clips) for details.
 
 ## 🛠️ Useful Commands
@@ -298,14 +297,32 @@ Force an animation state on host entities, for example to preview a keyframe cli
 entity:
 
 ```mcfunction
-/easy_model_entities set_animation @e[distance=..8] walk
-/easy_model_entities set_animation @e[distance=..8] auto
+/easy_model_entities animation set entity <UUID> walk
+/easy_model_entities animation set entity <UUID> sit
+/easy_model_entities animation set entity <UUID> auto
 ```
 
 Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `attack`,
-`hurt`, `death`. `walk`/`run` play the `walk` clip, `swim` and `fly` play their matching clips, and
-`auto` returns to automatic selection. States without a matching clip in the model fall back to the
-automatic behavior.
+`hurt`, `death`, `sit`. `walk`/`run` play the `walk` clip, and `auto` returns to automatic
+selection. If a standard clip is missing, EME uses its body-type-aware fallback pose instead.
+
+Use live playback to play once, loop, or repeat an animation without changing the synchronized
+fallback state:
+
+```mcfunction
+/easy_model_entities animation play entity <UUID> attack
+/easy_model_entities animation play entity <UUID> hurt
+/easy_model_entities animation play entity <UUID> death
+/easy_model_entities animation play entity <UUID> swim loop
+/easy_model_entities animation play entity <UUID> fly loop
+/easy_model_entities animation play entity <UUID> sit loop
+/easy_model_entities animation stop entity <UUID>
+```
+
+Look at an EME and press Tab while entering the `targets` argument. EME suggests its UUID first. If
+the entity moved slightly off the crosshair, an EME within one block of the sight line is used.
+Selectors such as `@e[distance=..8]` remain available. The older `set_animation` command is still
+supported for setting entity host states.
 
 ## 🎁 Bundled Examples
 
