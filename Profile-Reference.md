@@ -286,7 +286,8 @@ Render profile example:
 {
   "animation": {
     "mode": "random_idle",
-    "walk_speed_multiplier": 1.0
+    "walk_speed_multiplier": 1.0,
+    "variant_mode": "random"
   }
 }
 ```
@@ -300,6 +301,9 @@ Modes:
 Animation is procedural and driven by `mode`, `swing_speed`, and
 `walk_speed_multiplier`. `random_idle` currently uses 53-tick bursts and waits 200 to 400 ticks
 before starting another burst.
+
+`variant_mode` is unrelated to `mode` and only controls how EME picks between several clips of the
+same family, see [Clip Variants](#clip-variants).
 
 ### Standard Keyframe Clips
 
@@ -321,13 +325,40 @@ names `idle`, `walk`, `swim`, `fly`, `attack`, `hurt`, `death`, and `sit` direct
 - If a standard clip is missing, EME provides a procedural fallback. These include stationary
   `walk`/`run`, swimming, flying, attacks, a hurt reaction, a death fall, and body-type-specific
   sitting poses. Model clips always take precedence.
-- `/easy_model_entities set_animation <targets> <state>` forces a state (`idle`, `walk`, `run`,
-  `swim`, `fly`, `attack`, `hurt`, `death`, `sit`, back to
+- `/easy_model_entities animation set entity <targets> <state>` forces a state (`idle`, `walk`,
+  `run`, `swim`, `fly`, `attack`, `hurt`, `death`, `sit`, back to
   `auto`) on host entities, for example to preview clips without moving the entity.
 - `/easy_model_entities animation play entity <targets> <animation>` starts live playback. Add
   `once`, `loop`, or `repeat`; use `animation stop` and `animation restart` to control it.
 - Custom named clips can be played through the live playback API and command. Molang expressions,
   animation state machines, and effect keyframes are not supported.
+
+### Clip Variants
+
+A clip name that ends in a number is treated as a variant of the clip without that number, so
+`idle`, `idle_2`, and `idle_3` form one `idle` group. EME picks one of them instead of always
+playing the same clip, which makes a group of identical entities look alive. A blank works as well
+as an underscore, so a Blockbench clip named "Idle 2" is recognised too.
+
+- The pick is renewed at a boundary that cannot be seen: `idle`, `sit`, `fly`, `hurt`, `death` and
+  custom clips at the end of a loop, `walk` and `swim` at the end of a step cycle, `attack` at the
+  start of a swing.
+- A clip that does not loop never rotates, because it has no cycle end.
+- Variants work for custom clips as well: `wave`, `wave_2` are a `wave` group, so
+  `animation play entity @e wave` picks one of them.
+- `named:idle_2` always plays exactly that clip, while the state `idle` rotates. Use the `named:`
+  prefix to pin one variant.
+- A group also works without the bare base name: a model with only `idle_2` and `idle_3` has a
+  working `idle` state.
+- Numbers with a leading zero, `idle_0`, and names like `idle_2_3` or `idle_special` are ordinary
+  clip names, not variants.
+- `"variant_mode": "sequential"` plays the group in order instead of at random,
+  `"variant_mode": "none"` always plays the first clip of a group.
+- The pick happens on the client, so two players can briefly see different variants on the same
+  entity. To give everyone the same clip, use
+  `/easy_model_entities animation play entity <targets> random "idle_2,idle_3"`: the server picks
+  one clip from the list and sends it to every client. The list needs quotes and accepts up to 16
+  clips.
 
 ## 🩺 Diagnostics
 

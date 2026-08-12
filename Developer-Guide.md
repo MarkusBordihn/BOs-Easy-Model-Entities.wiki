@@ -406,6 +406,7 @@ an entity or block entity:
 /easy_model_entities animation restart entity @e[tag=performer]
 /easy_model_entities animation set entity @e[tag=performer] idle
 /easy_model_entities animation set entity @e[tag=performer] sit
+/easy_model_entities animation play entity @e[tag=performer] random "wave,wave_2,bow"
 ```
 
 Commands require permission level 2. `play`, `stop`, and `restart` are not persisted or replayed to
@@ -413,6 +414,68 @@ players who begin tracking later. `animation set` changes the synchronized host 
 built-in fallback durations are 0.6 seconds for `attack`, 0.5 seconds for `hurt`, and one second for
 `death`, movement cycles, and `sit`. Explicit `loop` playback keeps looping movement poses and holds
 persistent poses such as `death` and `sit` until stopped.
+
+## 🎨 Swapping Textures
+
+A model can use more than one Blockbench texture, for example a body texture and a separate face
+texture. Every one of those textures is a slot and can be replaced at runtime without rebaking the
+model:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT
+    .withTexture("screen", new ResourceLocation("my_pack", "textures/entity/echo/screen_sad.png"));
+
+EasyModelEntityRenderOptions plain = options.withoutTextureOverride();
+```
+
+`EasyModelBlockEntityRenderOptions` has the same `withTexture`, `withTextureSetting` and
+`withoutTextureOverride`. A slot is addressed by its Blockbench texture name in lower case without
+the `.png` ending, by `default` for the first texture, or by `#1` for the texture at that index.
+
+A half-transparent texture needs `EasyModelTextureBlend.TRANSLUCENT`, otherwise partly transparent
+pixels are drawn fully opaque or dropped completely:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT
+    .withTexture("screen", screenOn, EasyModelTextureBlend.TRANSLUCENT)
+    .withTextureBlend("visor", EasyModelTextureBlend.TRANSLUCENT);
+```
+
+`withTexture(slot, texture)` keeps the blend the slot already has, and `withTextureBlend` changes it
+without touching the texture, so a slot renders its own texture translucent.
+`EasyModelTextureBlend.CUTOUT` is the default and resets a slot.
+
+An object that keeps its own state overrides `getEasyModelTextureSetting()` instead, the same way it
+overrides `getEasyModelAnimation()`:
+
+```java
+@Override
+public EasyModelTextureSetting getEasyModelTextureSetting() {
+  return EasyModelTextureSetting.of("screen", this.screenTexture);
+}
+```
+
+`EasyModelTextureSetting` is immutable and carries one `EasyModelTextureSlot` per slot;
+`withSlot`, `withoutSlot` and `withoutSlots` return a new setting. It has a codec and
+`createTag()`/`fromTag(...)`, so a mod can persist and synchronize it with its own entity. EME's own
+host entities and block entities already do that and expose it through the `texture` command.
+
+To build a selection list, ask the client API which slots a model has and which textures sit next to
+the slot texture or in a `variants/` subfolder of it:
+
+```java
+List<String> slots = EasyModelEntitiesClientApi.listTextureSlots(profileId);
+List<ResourceLocation> faces =
+  EasyModelEntitiesClientApi.listTextureVariants(profileId, "screen");
+```
+
+Options take precedence over `getEasyModelTextureSetting()`. A texture that is missing or larger
+than 2048 pixels is ignored and the slot keeps its original texture, and a model that already
+renders its missing-texture fallback ignores overrides entirely, so the diagnostic stays visible.
+The `render` overloads that take a `VertexConsumer` instead of a `MultiBufferSource` also ignore
+overrides, because the caller has already bound a single render type.
 
 ## 🖐️ Part Poses And Item Anchors
 
@@ -454,7 +517,8 @@ Optional<EasyModelItemAnchor> anchor =
 ## 🧱 Block Entity Options
 
 `EasyModelBlockEntityRenderOptions` supports the same building blocks as the entity options — yaw,
-uniform scale, animation ticks, part animator and mode, pose listener, and a forced animation:
+uniform scale, animation ticks, part animator and mode, pose listener, texture override, and a
+forced animation:
 
 ```java
 EasyModelBlockEntityRenderOptions options =
@@ -477,6 +541,7 @@ Optional<EasyModelBodyType> bodyType = EasyModelEntitiesClientApi.getBodyType(pr
 List<EasyModelAnimationInfo> animations = EasyModelEntitiesClientApi.listAnimations(profileId);
 Optional<EasyModelAnimationInfo> wave =
   EasyModelEntitiesClientApi.getAnimationInfo(profileId, "wave");
+List<String> idleVariants = EasyModelEntitiesClientApi.listAnimationVariants(profileId, "idle");
 ```
 
 `getModelBounds` returns the raw baked width/height/depth; `getDisplayedBounds`
@@ -485,7 +550,10 @@ needs to fit the model uniformly. `getBodyType` returns the body type used for a
 and part mapping. Animation info contains duration in seconds and ticks, loop behavior, Blockbench
 FPS and derived frame count, keyframe count, animated bone count, and whether the clip has a
 standard automatic name. `EasyModelAnimationInfo.type()` derives `STANDARD` or `CUSTOM` directly
-from the clip name, so callers cannot provide a conflicting classification.
+from the clip name, so callers cannot provide a conflicting classification; a numbered variant is
+classified like its base clip, so `idle_2` is `STANDARD`. `EasyModelAnimationInfo.baseName()` and
+`isVariant()` expose that relation, and `listAnimationVariants` returns every clip of a group in
+playback order.
 
 To build a selection or preview list on a client connected to a dedicated server, where the datapack
 profile list is empty, list the render profiles instead:

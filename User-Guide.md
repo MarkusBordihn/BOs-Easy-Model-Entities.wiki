@@ -319,10 +319,47 @@ fallback state:
 /easy_model_entities animation stop entity <UUID>
 ```
 
+If the model ships several clips of the same family (`idle`, `idle_2`, `idle_3`), EME picks one of
+them automatically, see [Clip Variants](Profile-Reference#clip-variants). To let every player see
+the same clip, name the candidates yourself:
+
+```mcfunction
+/easy_model_entities animation play entity <UUID> random "idle_2,idle_3,wave"
+```
+
+Swap the texture of a model at runtime, for example a separate face texture of a robot:
+
+```mcfunction
+/easy_model_entities texture set entity <UUID> slot screen my_pack:textures/entity/screen_sad.png
+/easy_model_entities texture set entity <UUID> default my_pack:textures/entity/echo_blue.png
+/easy_model_entities texture query entity <UUID>
+/easy_model_entities texture clear entity <UUID> slot screen
+/easy_model_entities texture clear entity <UUID>
+```
+
+`default` is the first texture of the model, a named slot is the Blockbench texture name in lower
+case without the `.png` ending, and `#1` addresses the second texture by index. The override is
+saved with the entity and sent to every player, so it survives a reload and a relog. `clear` without
+a slot removes every override. A texture that is missing or larger than 2048 pixels is ignored and
+the model keeps its original texture; `query` shows what is actually set. Block entities use the
+same commands with `block <x> <y> <z>` instead of `entity <UUID>`.
+
+A half-transparent texture such as a glass visor or a glowing screen needs `translucent`, otherwise
+partly transparent pixels are drawn fully opaque or dropped completely:
+
+```mcfunction
+/easy_model_entities texture set entity <UUID> slot screen my_pack:textures/screen_on.png translucent
+/easy_model_entities texture blend entity <UUID> slot screen translucent
+/easy_model_entities texture blend entity <UUID> slot screen cutout
+```
+
+`cutout` is the normal mode and needs no command. `set` without a trailing mode keeps the mode the
+slot already has, and `blend` changes it without touching the texture, so a slot can render its own
+texture translucent.
+
 Look at an EME and press Tab while entering the `targets` argument. EME suggests its UUID first. If
 the entity moved slightly off the crosshair, an EME within one block of the sight line is used.
-Selectors such as `@e[distance=..8]` remain available. The older `set_animation` command is still
-supported for setting entity host states.
+Selectors such as `@e[distance=..8]` remain available.
 
 ## 🎁 Bundled Examples
 
