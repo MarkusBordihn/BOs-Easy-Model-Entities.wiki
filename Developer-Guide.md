@@ -451,6 +451,7 @@ An object that keeps its own state overrides `getEasyModelTextureSetting()` inst
 overrides `getEasyModelAnimation()`:
 
 ```java
+
 @Override
 public EasyModelTextureSetting getEasyModelTextureSetting() {
   return EasyModelTextureSetting.of("screen", this.screenTexture);
@@ -461,6 +462,15 @@ public EasyModelTextureSetting getEasyModelTextureSetting() {
 `withSlot`, `withoutSlot` and `withoutSlots` return a new setting. It has a codec and
 `createTag()`/`fromTag(...)`, so a mod can persist and synchronize it with its own entity. EME's own
 host entities and block entities already do that and expose it through the `texture` command.
+
+The server API reads the override that is actually set, which is what `texture get` prints:
+
+```java
+EasyModelTextureSetting setting = EasyModelEntitiesApi.getTextureSetting(entity);
+```
+
+`EasyModelBlockEntitiesApi.getTextureSetting(blockEntity)` does the same for a block entity. Both
+return `EasyModelTextureSetting.EMPTY` for a target without an override.
 
 To build a selection list, ask the client API which slots a model has and which textures sit next to
 the slot texture or in a `variants/` subfolder of it:
@@ -476,6 +486,49 @@ than 2048 pixels is ignored and the slot keeps its original texture, and a model
 renders its missing-texture fallback ignores overrides entirely, so the diagnostic stays visible.
 The `render` overloads that take a `VertexConsumer` instead of a `MultiBufferSource` also ignore
 overrides, because the caller has already bound a single render type.
+
+## 👻 Opacity, Light Level And Overlay
+
+EME owns the whole render manipulation, so a mod only supplies values and never wraps a
+`MultiBufferSource` or a `VertexConsumer` of its own:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT
+    .withOpacity(0.4f)
+    .withLightLevel(15)
+    .withOverlay(OverlayTexture.pack(0.6f, true));
+
+EasyModelEntityRenderOptions plain =
+  options.withoutOpacityOverride().withoutLightLevelOverride().withoutOverlayOverride();
+```
+
+Opacity is `0.0f`–`1.0f`. Below `1.0f` EME switches the model to a translucent render type, because
+a cutout render type would drop the alpha; `0.0f` skips the model entirely. The light level is a
+block light level of `0`–`15` and acts as a minimum, so a model in brighter light is never darkened.
+`withOverlay` is the escape hatch — the hurt and death overlay of a `LivingEntity` is applied
+automatically and needs no option.
+
+An object that keeps its own state overrides `getEasyModelOpacity()` and `getEasyModelLightLevel()`
+instead, returning `EasyModelDisplaySettings.NO_OPACITY` / `NO_LIGHT_LEVEL` for "no override".
+
+The same values are available on the server API, which is what the `display` command writes:
+
+```java
+EasyModelEntitiesApi.setOpacity(entity, 0.4f);
+EasyModelEntitiesApi.setLightLevel(entity, 15);
+
+float opacity = EasyModelEntitiesApi.getOpacity(entity);
+```
+
+`EasyModelBlockEntitiesApi` has the same four methods for a `BlockEntity`. That state is saved and
+synchronized, so it survives a reload and reaches players who join later; the render options stay
+the additional per-frame channel that wins over it. A render profile can set `rendering.opacity` as
+the default both fall back to.
+
+The `render` overloads that take a `VertexConsumer` instead of a `MultiBufferSource` still apply the
+alpha to the vertex color, but cannot switch the render type, so a faded model needs a translucent
+render type from the caller there.
 
 ## 🖐️ Part Poses And Item Anchors
 

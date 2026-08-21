@@ -332,7 +332,7 @@ Swap the texture of a model at runtime, for example a separate face texture of a
 ```mcfunction
 /easy_model_entities texture set entity <UUID> slot screen my_pack:textures/entity/screen_sad.png
 /easy_model_entities texture set entity <UUID> default my_pack:textures/entity/echo_blue.png
-/easy_model_entities texture query entity <UUID>
+/easy_model_entities texture get entity <UUID>
 /easy_model_entities texture clear entity <UUID> slot screen
 /easy_model_entities texture clear entity <UUID>
 ```
@@ -341,8 +341,8 @@ Swap the texture of a model at runtime, for example a separate face texture of a
 case without the `.png` ending, and `#1` addresses the second texture by index. The override is
 saved with the entity and sent to every player, so it survives a reload and a relog. `clear` without
 a slot removes every override. A texture that is missing or larger than 2048 pixels is ignored and
-the model keeps its original texture; `query` shows what is actually set. Block entities use the
-same commands with `block <x> <y> <z>` instead of `entity <UUID>`.
+the model keeps its original texture; `get` shows what is actually set. Block entities use the same
+commands with `block <x> <y> <z>` instead of `entity <UUID>`.
 
 A half-transparent texture such as a glass visor or a glowing screen needs `translucent`, otherwise
 partly transparent pixels are drawn fully opaque or dropped completely:
@@ -356,6 +356,29 @@ partly transparent pixels are drawn fully opaque or dropped completely:
 `cutout` is the normal mode and needs no command. `set` without a trailing mode keeps the mode the
 slot already has, and `blend` changes it without touching the texture, so a slot can render its own
 texture translucent.
+
+Fade a model out or make it glow in the dark, for example a ghost or a lantern:
+
+```mcfunction
+/easy_model_entities display opacity set entity <UUID> 40
+/easy_model_entities display opacity get entity <UUID>
+/easy_model_entities display opacity clear entity <UUID>
+/easy_model_entities display light set entity <UUID> 15
+/easy_model_entities display light clear entity <UUID>
+```
+
+Opacity is a percentage from `0` to `100`, light a block light level from `0` to `15`. Both are
+saved with the entity and sent to every player, so they survive a reload and a relog. `0` opacity
+hides the model completely, and a light level never darkens a model that already stands in brighter
+light. `clear` returns to the `rendering.opacity` value of the render profile. Block entities use
+`block <x> <y> <z>` instead of `entity <UUID>`.
+
+`set` and `clear` return the number of changed targets, `get` the value of a single target, so both
+work with `execute store result`:
+
+```mcfunction
+/execute store result score @s ghost_fade run easy_model_entities display opacity get entity <UUID>
+```
 
 Look at an EME and press Tab while entering the `targets` argument. EME suggests its UUID first. If
 the entity moved slightly off the crosshair, an EME within one block of the sight line is used.

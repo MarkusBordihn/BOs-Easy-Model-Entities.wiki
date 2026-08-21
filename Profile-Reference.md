@@ -85,6 +85,8 @@ Important fields:
 
 - `scale`
 - `shadow_radius`
+- `opacity`: `0.0`–`1.0`, default `1.0`. Below `1.0` the model renders translucent; `0.0` hides it.
+  A per-entity value set with `/easy_model_entities display opacity set` overrides this default.
 
 `animation` supports:
 
