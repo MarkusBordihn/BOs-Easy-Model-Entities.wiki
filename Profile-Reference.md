@@ -332,6 +332,8 @@ names `idle`, `walk`, `swim`, `fly`, `attack`, `hurt`, `death`, and `sit` direct
   `auto`) on host entities, for example to preview clips without moving the entity.
 - `/easy_model_entities animation play entity <targets> <animation>` starts live playback. Add
   `once`, `loop`, or `repeat`; use `animation stop` and `animation restart` to control it.
+- `/easy_model_entities animation play entity <targets> sequence "<clips>" [fallback <state>]`
+  chains up to 16 clips; each one starts when the previous ends.
 - Custom named clips can be played through the live playback API and command. Molang expressions,
   animation state machines, and effect keyframes are not supported.
 

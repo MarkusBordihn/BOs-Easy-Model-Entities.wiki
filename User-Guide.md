@@ -327,6 +327,17 @@ the same clip, name the candidates yourself:
 /easy_model_entities animation play entity <UUID> random "idle_2,idle_3,wave"
 ```
 
+Chain several clips into one run, for example a wake-up that ends in a looping idle:
+
+```mcfunction
+/easy_model_entities animation play entity <UUID> sequence "wake,ready"
+/easy_model_entities animation play entity <UUID> sequence "wake,ready" fallback idle
+```
+
+Each clip starts when the previous one ends, up to 16 clips. Without `fallback` the model returns to
+its automatic animation; with it, the named state loops until it is stopped. A later `animation play`
+or `animation stop` discards the remaining clips.
+
 Swap the texture of a model at runtime, for example a separate face texture of a robot:
 
 ```mcfunction
@@ -356,6 +367,16 @@ partly transparent pixels are drawn fully opaque or dropped completely:
 `cutout` is the normal mode and needs no command. `set` without a trailing mode keeps the mode the
 slot already has, and `blend` changes it without touching the texture, so a slot can render its own
 texture translucent.
+
+`emissive` makes a slot glow on its own, so a screen, a rune or a lantern pane stays bright at night
+without lighting up the block around it:
+
+```mcfunction
+/easy_model_entities texture blend entity <UUID> slot screen emissive
+```
+
+An emissive slot still respects `display opacity`, but it always draws both sides of a face, even on
+a model that otherwise hides its back faces.
 
 Fade a model out or make it glow in the dark, for example a ghost or a lantern:
 

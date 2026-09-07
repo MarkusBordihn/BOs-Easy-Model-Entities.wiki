@@ -395,6 +395,32 @@ The same overloads accept a `BlockEntity`. `LOOP` plays until stopped, while `RE
 repeat count. A positive duration in ticks caps every mode. After-current transitions wait for the
 next clip boundary and only one waiting request is retained.
 
+A multi-step sequence travels as a single request, so every step boundary is decided on the client
+and no follow-up call can arrive late:
+
+```java
+EasyModelEntitiesClientApi.playAnimationSequence(
+  entity,
+  EasyModelAnimationSequence.of(
+      EasyModelAnimation.named("wake"),
+      EasyModelAnimation.named("ready"))
+    .withFallback(EasyModelAnimation.IDLE));
+```
+
+A sequence holds up to 16 steps. Every step after the first starts at the clip boundary of its
+predecessor, and only the last step may loop. The fallback loops after the last step;
+`EasyModelAnimation.AUTO` hands control back to the host animation instead. A plain `playAnimation`
+or `stopAnimation` discards the remaining steps.
+
+The same call exists on the server side and sends the sequence to every client tracking the target:
+
+```java
+EasyModelEntitiesApi.playAnimationSequence(entity, sequence);
+EasyModelBlockEntitiesApi.playAnimationSequence(blockEntity, sequence);
+```
+
+Both return `false` when the target is not on a server level.
+
 Operators and command blocks can send equivalent live playback events to clients currently tracking
 an entity or block entity:
 
@@ -407,6 +433,7 @@ an entity or block entity:
 /easy_model_entities animation set entity @e[tag=performer] idle
 /easy_model_entities animation set entity @e[tag=performer] sit
 /easy_model_entities animation play entity @e[tag=performer] random "wave,wave_2,bow"
+/easy_model_entities animation play entity @e[tag=performer] sequence "wake,ready" fallback idle
 ```
 
 Commands require permission level 2. `play`, `stop`, and `restart` are not persisted or replayed to
@@ -446,6 +473,11 @@ EasyModelEntityRenderOptions options =
 `withTexture(slot, texture)` keeps the blend the slot already has, and `withTextureBlend` changes it
 without touching the texture, so a slot renders its own texture translucent.
 `EasyModelTextureBlend.CUTOUT` is the default and resets a slot.
+
+`EasyModelTextureBlend.EMISSIVE` draws a slot fullbright, for a screen, a rune or a lantern pane that
+should stay visible at night. It still respects the opacity override, but there is no backface-culled
+emissive render type, so an emissive slot always draws both sides of a face even when the model is
+culled otherwise.
 
 An object that keeps its own state overrides `getEasyModelTextureSetting()` instead, the same way it
 overrides `getEasyModelAnimation()`:
@@ -566,6 +598,34 @@ When you only need the resolved anchor bone for an arm, ask the client API. A de
 Optional<EasyModelItemAnchor> anchor =
   EasyModelEntitiesClientApi.getItemAnchor(profileId, HumanoidArm.RIGHT);
 ```
+
+The anchor is resolved in this order, so a model without arms still gets one:
+
+| Order | Bone | Anchor point |
+| --- | --- | --- |
+| 1 | `right_item` / `left_item` | bone origin |
+| 2 | `right_hand` / `left_hand` | lower end of the bone |
+| 3 | `right_arm` / `left_arm` | lower end of the bone |
+| 4 | `head`, otherwise `body` | front, vertically centered |
+| 5 | — | no anchor |
+
+Steps 4 and 5 are new in 2.4.0. A `biped` or `winged_humanoid` model always has arms and is therefore
+never affected; a `quadruped`, `aquatic` or `static` model that previously had no anchor now carries
+the item in front of its head or body.
+
+### Hand Items
+
+EME can draw the held items itself, anchored to the resolved bone and animated with the model:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT.withHandItems(livingEntity);
+```
+
+This is opt-in — without `withHandItems(...)` nothing is drawn, so a mod that already renders the
+items in its own layer keeps doing that. `opacity`, `lightLevel` and the overlay apply to the item as
+well. Pass `EasyModelHandItems` directly to draw items without a holding entity, or
+`withoutHandItems()` to turn it off again.
 
 ## 🧱 Block Entity Options
 
