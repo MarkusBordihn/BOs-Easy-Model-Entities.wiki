@@ -17,7 +17,9 @@ Important fields:
 - `model_type`: `entity` or `block_entity`.
 - `preset_type`: server preset for behavior and host type.
 - `version`: optional version string for cache and debug output.
-- The client render profile uses the same ID as the server profile.
+- `entity`: optional; contains `type`, `movement_type`, and `body_type` to override what the preset
+  picks.
+- `block_entity`: optional; contains `type` and `body_type`.
 - `dimensions`: optional size settings; contains `width`, `height`, and
   `eye_height`.
 - `movement`: optional entity movement settings; contains `speed`,
@@ -52,14 +54,28 @@ Render profile defaults:
 - `schema_version`: defaults to the current schema.
 - `version`: defaults to an empty string.
 - `body_type`: generated from `preset_type`, except for `custom`.
-- `model`: defaults to
-  `<namespace>:easy_model_entities/models/<render_profile_path>`.
-- `texture`: defaults to `<namespace>:textures/entity/<render_profile_path>.png`.
+- `model`: defaults to `<namespace>:easy_model_entities/models/<name>`, where `<name>` is the
+  profile path without `entity/` or `block_entity/`.
+- `texture`: defaults to `<namespace>:textures/entity/<name>.png` if that file exists, otherwise
+  the first texture of the model is used. This is also the default for block entities.
+- `textures`: defaults to the textures of the model.
 - `rendering`: generated from the render preset.
 - `animation`: generated from the render preset.
 
-The default texture path is entity-oriented. For block entities that use
-`textures/block`, set `texture` explicitly.
+### Texture Lookup
+
+Each texture slot of the model is looked up in this order; the first file that exists wins:
+
+1. The slot in `textures`, or `texture` for slot 0.
+2. For slot 0 only: the default `<namespace>:textures/entity/<name>.png`.
+3. The namespace and folder the texture has in Blockbench, as
+   `<namespace>:textures/<folder>/<name>.png`.
+4. The `relative_path` of the texture, either an `assets/<namespace>/textures/…` path or a path
+   relative to the `.bbmodel` file that ends up inside `textures/`.
+
+Changing the textures of a model therefore needs no new render profile, as long as the texture files
+can be found this way. Textures embedded in the `.bbmodel` without a file have no location of their
+own and need a `textures` entry.
 
 ## 🎨 Render Profiles
 
@@ -77,22 +93,55 @@ Important fields:
 - `body_type`: required only for `custom`; otherwise inferred from the preset.
 - `version`: optional version string.
 - `model`: ResourceLocation to the `.bbmodel` file without the file extension.
-- `texture`: ResourceLocation to the texture with the file extension.
+- `texture`: optional ResourceLocation to the texture of slot 0 with the file extension.
+- `textures`: optional map from texture slot to ResourceLocation, overriding the model's textures.
 - `rendering`: optional render bounds and shadow settings.
 - `animation`: optional animation settings.
+- `shoulder`: optional placement when the model sits on a player's shoulder.
 
 `rendering` supports:
 
 - `scale`
 - `shadow_radius`
+- `visible_bounds_width` and `visible_bounds_height`: the box in blocks used to decide whether the
+  model is on screen. `0` uses the hitbox. Set them when the model is larger than its hitbox, so it
+  does not vanish at the edge of the screen.
+- `visible_bounds_offset`: `[x, y, z]` in blocks, moves that box, default `[0, 0, 0]`.
 - `opacity`: `0.0`–`1.0`, default `1.0`. Below `1.0` the model renders translucent; `0.0` hides it.
   A per-entity value set with `/easy_model_entities display opacity set` overrides this default.
 
 `animation` supports:
 
-- `mode`
-- `swing_speed`
-- `walk_speed_multiplier`
+- `mode`: `automatic`, `random_idle`, or `none`, see the modes in the Animation section below.
+- `swing_speed`: speed of the procedural limb swing, default `1.0`.
+- `walk_speed_multiplier`: strength of the procedural walk, default `1.0`.
+- `idle_strength`: strength of the procedural idle motion, default `1.0`; `0` turns it off.
+- `gait`: `natural` (default), `feline`, or `ungulate`. Only used by quadrupeds: `feline` takes
+  shorter, quicker steps, `ungulate` longer, slower ones.
+- `variant_mode`: `random`, `sequential`, or `none`; the default comes from the preset.
+- `variant_weights`: optional map from clip name to a weight above `0`.
+
+The numbers may not be negative. `variant_mode` and `variant_weights` are explained under
+[Clip Variants](#clip-variants).
+
+`shoulder` supports:
+
+- `offset`: `[x, y, z]` in blocks, default `[0, 0, 0]`. `x` moves the model away from the neck and
+  is mirrored for the right shoulder, `y` moves it up and `z` moves it forward.
+- `scale`: multiplier on top of the model scale, default `1.0`.
+
+```json
+{
+  "shoulder": {
+    "offset": [0.05, 0.0, 0.0],
+    "scale": 0.75
+  }
+}
+```
+
+On the shoulder the model plays its `shoulder` clip, otherwise `sit`, otherwise `idle`.
+`/easy_model_entities shoulder sit entity <targets> <player>` seats a model on a free shoulder; it
+drops off on the same triggers as a parrot.
 
 ## 🗂️ Model And Texture Paths
 
@@ -154,13 +203,15 @@ Stable presets for pack authors:
 - `humanoid_wandering`
 - `quadruped_still`
 - `quadruped_wandering`
+- `aquatic_still`
+- `aquatic_swimming`: swims around in water.
+- `amphibious_still`
+- `amphibious_wandering`: walks on land and swims in water.
 
 WIP presets:
 
 - `custom`: supported by the parser, mainly useful for mod-owned profiles that provide explicit host
   settings and dimensions.
-- `aquatic_still`
-- `aquatic_swimming`: render/body preset exists, dedicated swimming movement is not implemented yet.
 - `arthropod_still`
 - `arthropod_wandering`: render/body preset exists, ground movement uses the generic `ground_entity`
   host.
@@ -177,6 +228,8 @@ Registered EME host entity type IDs:
 
 - `easy_model_entities:static_entity`
 - `easy_model_entities:ground_entity`
+- `easy_model_entities:aquatic_entity`: used by the `aquatic_*` presets.
+- `easy_model_entities:amphibious_entity`: used by the `amphibious_*` presets.
 
 ## 🧬 Body Types
 
@@ -213,30 +266,34 @@ Recognized bone names:
 - `left_wing`, `right_wing`
 - `tail`, `tail_fin` (any bone named `tail`/`tail_fin`, or starting with `tail_`, ending with
   `_tail`, or containing `_tail_`, is animated as a tail)
+- `left_hand`, `right_hand`, `left_item`, `right_item`: where a held item is drawn, when a mod turns
+  on hand item rendering. Without them EME falls back to the arm, head or body.
 
 ### Required Bones Per Body Type
 
-A model is rejected with `CLIENT_BODY_TYPE_MISMATCH` if a required bone is missing. A missing `root`
-is auto-created for `static` body types only.
+A model is rejected with `CLIENT_BODY_TYPE_MISMATCH` if a required bone is missing. `root` is
+optional for every body type: without a `root` bone anywhere in the model, EME wraps the top-level
+bones in a virtual `root`, so the root poses for sitting, hurt and death still apply. Bone names
+should be unique; two bones with the same name only produce a warning, but animations, poses and
+held items cannot tell them apart.
 
-- `static` (presets `static`, `statue`, `custom`): none (`root` auto-created).
-- `biped` (presets `humanoid_still`, `humanoid_wandering`): `root`, `head`,
-  `body`, `left_arm`, `right_arm`, `left_leg`, `right_leg`.
-- `quadruped` (presets `quadruped_still`, `quadruped_wandering`): `root`, `body`,
-  `head`, `front_left_leg`, `front_right_leg`, `back_left_leg`, `back_right_leg`.
-- `aquatic` (presets `aquatic_still`, `aquatic_swimming`): `root`, `body`.
-- `amphibious` (presets `amphibious_still`, `amphibious_wandering`): `root`,
-  `body`.
-- `winged` (presets `winged_still`, `winged_wandering`): `root`, `body`, `head`,
+- `static` (presets `static`, `statue`, `custom`): none.
+- `biped` (presets `humanoid_still`, `humanoid_wandering`): `head`, `body`,
+  `left_arm`, `right_arm`, `left_leg`, `right_leg`.
+- `quadruped` (presets `quadruped_still`, `quadruped_wandering`): `body`, `head`,
+  `front_left_leg`, `front_right_leg`, `back_left_leg`, `back_right_leg`.
+- `aquatic` (presets `aquatic_still`, `aquatic_swimming`): `body`.
+- `amphibious` (presets `amphibious_still`, `amphibious_wandering`): `body`.
+- `winged` (presets `winged_still`, `winged_wandering`): `body`, `head`,
   `left_wing`, `right_wing`.
 - `winged_humanoid` (presets `winged_humanoid_still`, `winged_humanoid_wandering`):
-  `root`, `body`, `head`, `left_arm`, `right_arm`, `left_wing`, `right_wing`.
-- `arthropod` (presets `arthropod_still`, `arthropod_wandering`): `root`, `body`,
-  `head`, `front_left_leg`, `front_right_leg`, `middle_front_left_leg`,
+  `body`, `head`, `left_arm`, `right_arm`, `left_wing`, `right_wing`.
+- `arthropod` (presets `arthropod_still`, `arthropod_wandering`): `body`, `head`,
+  `front_left_leg`, `front_right_leg`, `middle_front_left_leg`,
   `middle_front_right_leg`, `middle_back_left_leg`, `middle_back_right_leg`,
   `back_left_leg`, `back_right_leg`.
-- `cuboid` (presets `cuboid_still`, `cuboid_hopping`): `root`, `body`.
-- `floating` (preset `floating_still`): `root`, `body`.
+- `cuboid` (presets `cuboid_still`, `cuboid_hopping`): `body`.
+- `floating` (preset `floating_still`): `body`.
 
 ### Animated Bones Per Body Type
 
@@ -268,6 +325,8 @@ Movement types:
 
 - `static`
 - `ground`
+- `water`: default for the `aquatic_*` presets.
+- `amphibious`: default for the `amphibious_*` presets.
 
 Behavior modes:
 
@@ -300,12 +359,12 @@ Modes:
 - `random_idle`: short idle bursts with pauses.
 - `none`: no built-in automatic animation.
 
-Animation is procedural and driven by `mode`, `swing_speed`, and
-`walk_speed_multiplier`. `random_idle` currently uses 53-tick bursts and waits 200 to 400 ticks
+Animation is procedural and driven by `mode`, `swing_speed`, `walk_speed_multiplier`,
+`idle_strength`, and `gait`. `random_idle` currently uses 53-tick bursts and waits 200 to 400 ticks
 before starting another burst.
 
-`variant_mode` is unrelated to `mode` and only controls how EME picks between several clips of the
-same family, see [Clip Variants](#clip-variants).
+`variant_mode` and `variant_weights` are unrelated to `mode` and only control how EME picks between
+several clips of the same family, see [Clip Variants](#clip-variants).
 
 ### Standard Keyframe Clips
 
@@ -313,10 +372,15 @@ In addition to the procedural layer, EME plays Blockbench keyframe animations wi
 names `idle`, `walk`, `swim`, `fly`, `attack`, `hurt`, `death`, and `sit` directly from the
 `.bbmodel` file:
 
-- The clip is selected automatically: `idle` while standing, `walk` while moving, `swim` while an
-  aquatic or amphibious body moves, `fly` while a model is airborne, `attack` while the entity is
-  swinging.
-- `hurt`, `death`, and `sit` are selected explicitly through the API or animation commands.
+- The clip is selected automatically: `idle` while standing, `walk` while moving, `swim` while
+  moving in water (any body type, `walk` if the model has no `swim` clip), `fly` while a model is
+  airborne, `attack` while the entity is swinging.
+- `death` plays once and holds its last frame while the entity dies, even over an animation that was
+  set or played; only `animation.mode: none` keeps the explicit one. Vanilla removes a dead entity
+  after one second, so a longer `death` clip is cut off. `hurt` plays once after a hit, and `sit`
+  loops while the entity rides something. This only happens when the model has the clip;
+  their procedural fallbacks still play only when selected through the API or animation commands.
+- An aquatic model without a `walk` clip lies on its side and flops on land, like a vanilla fish.
 - Bones with keyframes in the active clip replace the procedural animation for that bone; bones
   without keyframes keep the procedural animation.
 - Rotation and position channels are supported with linear and step interpolation; other
@@ -331,7 +395,9 @@ names `idle`, `walk`, `swim`, `fly`, `attack`, `hurt`, `death`, and `sit` direct
   `run`, `swim`, `fly`, `attack`, `hurt`, `death`, `sit`, back to
   `auto`) on host entities, for example to preview clips without moving the entity.
 - `/easy_model_entities animation play entity <targets> <animation>` starts live playback. Add
-  `once`, `loop`, or `repeat`; use `animation stop` and `animation restart` to control it.
+  `once`, `loop`, `repeat`, or `hold` (play once, then keep the last frame); a trailing number after
+  the blend and duration ticks sets the playback speed. Use `animation stop` and
+  `animation restart` to control it.
 - `/easy_model_entities animation play entity <targets> sequence "<clips>" [fallback <state>]`
   chains up to 16 clips; each one starts when the previous ends.
 - Custom named clips can be played through the live playback API and command. Molang expressions,
@@ -358,6 +424,19 @@ as an underscore, so a Blockbench clip named "Idle 2" is recognised too.
   clip names, not variants.
 - `"variant_mode": "sequential"` plays the group in order instead of at random,
   `"variant_mode": "none"` always plays the first clip of a group.
+- `variant_weights` makes some variants more likely in `random` mode. A clip without a weight counts
+  as `1`, and a weight must be greater than `0`. A group with a weight can play the same clip twice
+  in a row; a group without one never repeats a clip directly.
+
+  ```json
+  {
+    "animation": {
+      "variant_mode": "random",
+      "variant_weights": { "idle": 6, "idle_2": 3, "idle_3": 1 }
+    }
+  }
+  ```
+
 - The pick happens on the client, so two players can briefly see different variants on the same
   entity. To give everyone the same clip, use
   `/easy_model_entities animation play entity <targets> random "idle_2,idle_3"`: the server picks
@@ -376,8 +455,11 @@ is likely not what you intended:
   field to files written for an older EME version.
 - One-sided `version`: only the data pack or only the resource pack declares a
   `version`, so the two are never checked against each other. Set it on both sides or on neither.
-- Missing texture: reported as an error, but the model still renders with a pink placeholder texture
-  so the shape stays recognizable.
+- Missing texture: reported as an error naming the texture and every location that was tried, but
+  the model still renders with a pink placeholder texture so the shape stays recognizable.
+- Outdated texture mapping: `textures` points to a file that does not exist, but the model's own
+  texture does. The model's texture is used; export the render profile again.
+- Unknown texture slot: `textures` maps a slot the model does not have.
 
 Files that cannot be loaded at all are listed as well, instead of being dropped silently:
 
@@ -415,3 +497,5 @@ Entities:
 Block entities:
 
 - `block_entity/shrine`: `animated_randomly` preset with `animation.mode`.
+- `block_entity/scarecrow`: `static` preset, no `root` group, three textures and `inflate` in both
+  directions.

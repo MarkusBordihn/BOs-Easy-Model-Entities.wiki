@@ -67,8 +67,7 @@ the profile.
 
 ### All Bundled Entities
 
-Every bundled entity can be summoned the same way. Each one demonstrates a different feature, so
-there is no near-duplicate to sift through:
+Every bundled entity can be summoned the same way. Each one shows a different feature:
 
 ```mcfunction
 /easy_model_entities summon easy_model_entities_examples:entity/training_dummy
@@ -88,10 +87,9 @@ there is no near-duplicate to sift through:
 /easy_model_entities summon easy_model_entities_examples:entity/text_example
 ```
 
-What each one shows is listed in
-[Bundled Examples](Profile-Reference.md#-bundled-examples).
+What each one shows is listed in [Bundled Examples](Profile-Reference#-bundled-examples).
 
-## Animation Fallback Test
+## 🎬 Animation Fallback Test
 
 Summon an entity suited to the animation you want to test, then look at it while entering the
 command. Press Tab for the `targets` argument: the first suggestion is the EME UUID under the
@@ -151,6 +149,15 @@ With an explicit position:
 ```
 
 This places the same shrine at the given block position.
+
+### Scarecrow
+
+```mcfunction
+/easy_model_entities place_block easy_model_entities_examples:block_entity/scarecrow
+```
+
+`block_entity/scarecrow` is a `static` block entity without animations, the cheapest way to place a
+decoration. It shows three textures from one model, `inflate`, and an inverted cube.
 
 ## ♻️ Old Demo Objects
 

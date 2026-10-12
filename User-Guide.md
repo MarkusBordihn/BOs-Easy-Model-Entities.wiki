@@ -45,19 +45,15 @@ assets/<namespace>/textures/block/<texture>.png
 
 `<namespace>` is your pack or mod namespace, for example `my_pack`.
 
-Server profiles include their type path in commands:
+Profile IDs include their type path, and commands use them that way:
 
 ```text
 my_pack:entity/little_explorer
 my_pack:block_entity/shrine
 ```
 
-Render profiles are separate client-side IDs, usually shorter:
-
-```text
-my_pack:little_explorer
-my_pack:shrine
-```
+The render profile always has the same ID as its server profile, so both files sit at the same path
+below `profiles/` and `render_profiles/`.
 
 Model IDs do not include `.bbmodel`. Texture IDs do include `.png`.
 
@@ -110,14 +106,14 @@ For normal pack use, start with the small version. EME fills many fields from th
 - `version` can stay empty unless you want client/server asset mismatch checks.
 - `dimensions`, `movement`, `behavior`, and `attributes` are generated from the server preset.
 - `body_type`, `rendering`, and `animation` are generated from the render preset.
-- `model` and `texture` can be generated from the render profile ID if your files use the default
-  paths.
+- `model` and `texture` can be left out if the files use the default paths: the profile ID without
+  `entity/` or `block_entity/`, as below.
 
 Practical entity setup with default model and texture paths:
 
 ```text
 data/my_pack/easy_model_entities/profiles/entity/little_explorer.json
-assets/my_pack/easy_model_entities/render_profiles/little_explorer.json
+assets/my_pack/easy_model_entities/render_profiles/entity/little_explorer.json
 assets/my_pack/easy_model_entities/models/little_explorer.bbmodel
 assets/my_pack/textures/entity/little_explorer.png
 ```
@@ -239,6 +235,8 @@ Place it in game:
 /easy_model_entities place_block my_pack:block_entity/shrine
 ```
 
+The model faces you when you place it and keeps that direction.
+
 `animated_randomly` selects the EME host block entity that supports random idle animation. The
 client plays a short idle burst and then waits before playing it again.
 
@@ -251,10 +249,13 @@ client plays a short idle burst and then waits before playing it again.
 
 If the `.bbmodel` contains Blockbench keyframe animations named `idle`, `walk`, `swim`, `fly`,
 `attack`, `hurt`, `death`, or `sit`, EME uses them instead of the matching procedural fallback.
-`hurt`, `death`, and `sit` play when explicitly selected. See the
-[Profile Reference](Profile-Reference.md#standard-keyframe-clips) for details.
+`hurt`, `death`, and `sit` play after a hit, while dying, and while riding. See the
+[Profile Reference](Profile-Reference#standard-keyframe-clips) for details.
 
 ## 🛠️ Useful Commands
+
+`list_profiles` is open to every player. All other commands need permission level 2, the same as
+vanilla cheat commands.
 
 List loaded server profiles:
 
@@ -271,9 +272,8 @@ Validate loaded profiles:
 Errors mean the profile cannot be used at all. Warnings mean it still works but something is
 probably wrong: a misspelled field name, a missing `schema_version`, or a `version` that only one of
 the two packs declares. Files that were skipped entirely, for example a profile placed outside of
-the `entity` and `block_entity`
-folders, are listed here as well. See
-[Diagnostics](Profile-Reference.md#-diagnostics) for the full list.
+the `entity` and `block_entity` folders, are listed here as well. See
+[Diagnostics](Profile-Reference#-diagnostics) for the full list.
 
 Debug one profile:
 
@@ -298,26 +298,39 @@ entity:
 
 ```mcfunction
 /easy_model_entities animation set entity <UUID> walk
-/easy_model_entities animation set entity <UUID> sit
+/easy_model_entities animation set entity <UUID> sit loop
 /easy_model_entities animation set entity <UUID> auto
 ```
 
-Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `attack`,
-`hurt`, `death`, `sit`. `walk`/`run` play the `walk` clip, and `auto` returns to automatic
-selection. If a standard clip is missing, EME uses its body-type-aware fallback pose instead.
+Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `attack`, `hurt`, `death`, `sit`,
+or the name of a custom clip. `walk`/`run` play the `walk` clip, and `auto` returns to automatic
+selection. `loop` or `once` at the end overrides the loop setting of the clip. If a standard clip is
+missing, EME uses its body-type-aware fallback pose instead. The state is saved with the entity, so
+it survives a reload.
 
-Use live playback to play once, loop, or repeat an animation without changing the synchronized
-fallback state:
+Use live playback to play once, loop, repeat, or hold an animation without changing the
+synchronized fallback state:
 
 ```mcfunction
 /easy_model_entities animation play entity <UUID> attack
 /easy_model_entities animation play entity <UUID> hurt
 /easy_model_entities animation play entity <UUID> death
+/easy_model_entities animation play entity <UUID> death hold
 /easy_model_entities animation play entity <UUID> swim loop
 /easy_model_entities animation play entity <UUID> fly loop
 /easy_model_entities animation play entity <UUID> sit loop
+/easy_model_entities animation play entity <UUID> wave repeat 3
+/easy_model_entities animation play entity <UUID> attack once immediate 5 0 2.0
+/easy_model_entities animation restart entity <UUID>
 /easy_model_entities animation stop entity <UUID>
+/easy_model_entities animation stop entity <UUID> after_current 5
 ```
+
+`hold` plays the clip once and keeps its last frame until you stop it or play another clip.
+`repeat <count>` plays it the given number of times. `immediate` switches at once, `after_current`
+waits until the running clip ends. The numbers after it are the blend ticks, the duration in ticks
+and the playback speed from `0.05` to `16`; each needs the ones in front of it, and a duration of
+`0` means no limit. `restart` starts the running clip from the beginning.
 
 If the model ships several clips of the same family (`idle`, `idle_2`, `idle_3`), EME picks one of
 them automatically, see [Clip Variants](Profile-Reference#clip-variants). To let every player see
@@ -345,6 +358,7 @@ Swap the texture of a model at runtime, for example a separate face texture of a
 /easy_model_entities texture set entity <UUID> default my_pack:textures/entity/echo_blue.png
 /easy_model_entities texture get entity <UUID>
 /easy_model_entities texture clear entity <UUID> slot screen
+/easy_model_entities texture clear entity <UUID> default
 /easy_model_entities texture clear entity <UUID>
 ```
 
@@ -362,6 +376,7 @@ partly transparent pixels are drawn fully opaque or dropped completely:
 /easy_model_entities texture set entity <UUID> slot screen my_pack:textures/screen_on.png translucent
 /easy_model_entities texture blend entity <UUID> slot screen translucent
 /easy_model_entities texture blend entity <UUID> slot screen cutout
+/easy_model_entities texture blend entity <UUID> default translucent
 ```
 
 `cutout` is the normal mode and needs no command. `set` without a trailing mode keeps the mode the
@@ -385,6 +400,7 @@ Fade a model out or make it glow in the dark, for example a ghost or a lantern:
 /easy_model_entities display opacity get entity <UUID>
 /easy_model_entities display opacity clear entity <UUID>
 /easy_model_entities display light set entity <UUID> 15
+/easy_model_entities display light get entity <UUID>
 /easy_model_entities display light clear entity <UUID>
 ```
 
@@ -400,6 +416,32 @@ work with `execute store result`:
 ```mcfunction
 /execute store result score @s ghost_fade run easy_model_entities display opacity get entity <UUID>
 ```
+
+Freeze an entity in place, for example a statue that should not wander off:
+
+```mcfunction
+/easy_model_entities behavior set entity <UUID> frozen
+/easy_model_entities behavior set entity <UUID> auto
+```
+
+`frozen` turns off the AI of the entity, the same as the vanilla `NoAI` tag. `auto` returns to the
+behavior of its profile. This only works on entities, not on block entities.
+
+`animation play`, `stop`, `restart` and every `get` work on every EME model, including models
+another mod renders through EME. Commands that change saved state, such as `animation set` and the
+`set`, `clear` and `blend` commands for textures and display, only work on EME's own entities and
+block entities, or on models whose mod allows the change. `behavior` and `shoulder` need an EME
+entity.
+
+Seat a small model on a player's shoulder, like a parrot:
+
+```mcfunction
+/easy_model_entities shoulder sit entity <UUID> <player>
+```
+
+The player has to stand on the ground with a free shoulder. The model drops off when the player
+falls, swims, flies, sleeps or takes damage, and is placed back into the world with its settings.
+The `shoulder` block of the render profile tunes its position and size.
 
 Look at an EME and press Tab while entering the `targets` argument. EME suggests its UUID first. If
 the entity moved slightly off the crosshair, an EME within one block of the sight line is used.

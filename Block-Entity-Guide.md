@@ -16,6 +16,24 @@ Use a block entity for:
 A block entity cannot walk through the world like a mob. If the model needs real movement or AI, use
 an [entity](Entity-Guide).
 
+## ⚖️ Block, Block Entity Or Entity
+
+| Choice            | Cost                       | Use it for                                     |
+| ----------------- | -------------------------- | ---------------------------------------------- |
+| Plain block model | Lowest, part of the chunk  | Decorations that never animate                 |
+| EME block entity  | Low, `static` never ticks  | Fixed models with animations or runtime state  |
+| EME entity        | Highest, ticks as a mob    | Movement, AI, free rotation, the shoulder      |
+
+- A plain block model is baked into the chunk mesh, so it costs nothing per frame. It cannot
+  animate, and EME does not create it. Exporting a Blockbench model as a plain block is planned for
+  the Blockbench plugin.
+- An EME block entity with the `static` preset has no ticker. Its texture, opacity, light level and
+  animation are saved and synchronized. It turns towards the player once, when it is placed.
+- An EME entity runs a full mob tick and is tracked by every nearby player, even when it stands
+  still. Use it when the model must move, turn freely or sit on a shoulder.
+
+Both EME choices use the same renderer, so a model costs about the same to draw either way.
+
 ## 📁 Pack Structure
 
 Block entity server profiles go into the data pack:
@@ -113,6 +131,11 @@ With an explicit position:
 /easy_model_entities place_block my_pack:block_entity/shrine ~ ~ ~
 ```
 
+The model faces the player who places it, with the spawn item or the command. It keeps that
+direction afterwards and never turns again. Run from the console or a command block, the command
+places it facing south; `execute as <player> rotated as @s run …` uses the direction of that
+player.
+
 ## 🎞️ Random Idle
 
 Use `animated_randomly` in the server profile for EME host block entities. The client plays short
@@ -161,9 +184,9 @@ EasyModelBlockEntityRenderOptions options =
 this.delegate.render(blockEntity, partialTick, poseStack, buffer, packedLight, options);
 ```
 
-`ADD` keeps the automatic EME transform and adds your transform. `REPLACE`
-replaces the automatic transform for the part. See
-[Custom Part Animation](Developer-Guide#custom-part-animation).
+`ADD` keeps the automatic EME transform and adds your transform. `REPLACE` replaces the automatic
+transform for the part. See "Custom Part Animation" on the [Developer Integration](Developer-Guide)
+page.
 
 Read the public part structure when needed:
 

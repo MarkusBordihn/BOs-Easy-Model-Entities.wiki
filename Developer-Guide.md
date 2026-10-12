@@ -26,9 +26,9 @@ Forge:
 implementation fg.deobf("de.markusbordihn.easymodelentities:easy_model_entities-forge-${minecraft_version}:${easy_model_entities_version}")
 ```
 
-The current published version is `1.7.0`. When you cannot bundle the common artifact, integrate the
-loader-specific code only against the Forge/Fabric jars and keep your shared/common module free of
-any EME references.
+Use the version of the mod release you build against. When you cannot bundle the common artifact,
+integrate the loader-specific code only against the Forge/Fabric jars and keep your shared/common
+module free of any EME references.
 
 ## 🔒 API Stability
 
@@ -64,8 +64,8 @@ public class MyBlockEntity extends BlockEntity implements EasyModelRenderable {
 
 If the server profile and render profile use the same ID,
 `getEasyModelProfileId()` is enough. Override `getEasyModelRenderProfileId()`,
-`getEasyModelVersion()`, or `getEasyModelAnimation()` only when the runtime state differs from the
-server profile.
+`getEasyModelVersion()`, or `getEasyModelAnimationSetting()` only when the runtime state differs
+from the server profile.
 
 ## 🧍 Entity Renderer
 
@@ -133,6 +133,103 @@ boolean rendered =
 
 The plain profile-id overload is motion-free and is the right choice for GUI previews; the entity
 overload is the right choice for in-world hosts.
+
+To show a model as an item, register your own item renderer (a `BlockEntityWithoutLevelRenderer` on
+Forge, a `BuiltinItemRendererRegistry` renderer on Fabric) and draw it with `renderItem`:
+
+```java
+boolean rendered =
+  EasyModelEntitiesClientApi.renderItem(profileId, poseStack, buffer, packedLight, packedOverlay);
+```
+
+It scales and centers the model to fit the item slot exactly like the EME spawn items, and returns
+`false` when the profile is not available.
+
+### Attaching A Model To A Player
+
+`render(...)` works from any render context, so a mod can attach a model to a player with a render
+layer, for example a familiar on the shoulder or a backpack. Registering the layer is
+loader-specific:
+
+```java
+// Fabric
+LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+  (entityType, entityRenderer, registrationHelper, context) -> {
+    if (entityRenderer instanceof PlayerRenderer playerRenderer) {
+      registrationHelper.register(new FamiliarLayer(playerRenderer));
+    }
+  });
+
+// Forge, on the mod event bus
+@SubscribeEvent
+public static void addLayers(EntityRenderersEvent.AddLayers event) {
+  for (String skin : event.getSkins()) {
+    if (event.getSkin(skin) instanceof PlayerRenderer playerRenderer) {
+      playerRenderer.addLayer(new FamiliarLayer(playerRenderer));
+    }
+  }
+}
+```
+
+The layer itself is shared code:
+
+```java
+public class FamiliarLayer
+  extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+
+  public FamiliarLayer(PlayerRenderer playerRenderer) {
+    super(playerRenderer);
+  }
+
+  @Override
+  public void render(
+    PoseStack poseStack,
+    MultiBufferSource buffer,
+    int packedLight,
+    AbstractClientPlayer player,
+    float limbSwing,
+    float limbSwingAmount,
+    float partialTick,
+    float ageInTicks,
+    float netHeadYaw,
+    float headPitch) {
+    poseStack.pushPose();
+    this.getParentModel().body.translateAndRotate(poseStack);
+    poseStack.translate(0.4f, -0.1f, 0.0f);
+    poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f));
+    poseStack.scale(0.5f, 0.5f, 0.5f);
+    EasyModelEntitiesClientApi.render(
+      FAMILIAR_PROFILE_ID, poseStack, buffer, packedLight, 180.0f, EasyModelEntityRenderOptions.DEFAULT);
+    poseStack.popPose();
+  }
+}
+```
+
+A render layer runs in the flipped model space of the player renderer, so the 180° turn around Z
+stands the model upright again and a yaw of `180` makes it face the same way as the player. When the
+attached model is also a real entity of your mod, do not render that entity on its own as well: it
+ticks separately from the player and would trail one frame behind.
+
+### Entities On The Shoulder
+
+For anything that sits on a shoulder through vanilla `Player.setEntityOnShoulder`, EME already ships
+the layer. It renders EME host entities out of the box and places, scales and animates them from the
+`shoulder` block of the render profile. To show an entity of your own mod as a model there, register
+a resolver for its entity type; it receives the saved entity tag the player carries:
+
+```java
+EasyModelShoulderModels.register(
+  new ResourceLocation("my_mod", "familiar"),
+  entityTag -> Optional.of(EasyModelShoulderModel.of(FAMILIAR_PROFILE_ID)));
+```
+
+Return `Optional.empty()` for tags your mod renders itself. Options without an animation play the
+`shoulder` clip, otherwise `sit`, otherwise `idle`; `resolveShoulderAnimation` returns the same
+choice for your own renderer.
+
+On the server, `EasyModelEntitiesApi.sitOnShoulder(entity, player)` does what `shoulder sit` does:
+it seats an EME host entity on a free shoulder and removes it from the world. It returns `false`
+when both shoulders are taken or the entity is no EME host.
 
 ## 📏 Overall Scale
 
@@ -324,14 +421,13 @@ rotation, and children. Cube and renderer internals stay hidden.
 Each part also maps its name to a semantic slot, so hosts do not need their own bone-name table:
 
 ```java
-ModelPartType slot = part.semanticType();
+EasyModelPartType slot = part.semanticType();
 ```
 
-Names follow the canonical `ModelPartType` set (`head`, `body`, `left_arm`,
-`right_arm`, `left_leg`, `right_leg`, `front_left_leg`, `back_right_leg`,
-`left_wing`, `right_wing`, `tail`, `tail_fin`, ...). Unknown names resolve to
-`ModelPartType.UNKNOWN`. Author your models with these bone names for consistent automatic animation
-and host mapping.
+Names follow the canonical `EasyModelPartType` set (`head`, `body`, `left_arm`, `right_arm`,
+`left_leg`, `right_leg`, `front_left_leg`, `back_right_leg`, `left_wing`, `right_wing`, `tail`,
+`tail_fin`, ...). Unknown names resolve to `EasyModelPartType.UNKNOWN`. Author your models with
+these bone names for consistent automatic animation and host mapping.
 
 ## 👀 Head Look
 
@@ -350,9 +446,26 @@ EasyModelEntityRenderOptions fixed =
 Yaw and pitch are in degrees and relative to the body. `EasyModelHeadLook.NONE`
 keeps the head fixed; leaving the option unset (`null`) keeps the automatic behavior.
 
+To turn any other part, such as an eye, a turret or a lantern, use `partLook`. It returns a part
+animator for one named part, and `andThen` combines it with other animators:
+
+```java
+EasyModelPartAnimator animator =
+  EasyModelPartAnimator.partLook("eye", yaw, pitch)
+    .andThen(EasyModelPartAnimator.partLook("turret", turretYaw, 0.0f));
+
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT.withPartAnimator(animator);
+```
+
+The part name is matched case-insensitively, and angles are wrapped to -180° to 180° but not
+clamped, unlike the head. `andThen` adds the transforms of both animators. Computing the direction
+to a target stays with your mod: EME only turns the part.
+
 ## 🎬 Selecting And Playing Animations
 
-Instead of implementing `getEasyModelAnimation()`, an integration can force a state per render call:
+Instead of implementing `getEasyModelAnimationSetting()`, an integration can force a state per
+render call:
 
 ```java
 EasyModelEntityRenderOptions options =
@@ -392,8 +505,29 @@ EasyModelEntitiesClientApi.stopAnimation(entity);
 
 The two-argument overload plays once, crossfades over 5 ticks, and returns to the host animation.
 The same overloads accept a `BlockEntity`. `LOOP` plays until stopped, while `REPEAT` uses a fixed
-repeat count. A positive duration in ticks caps every mode. After-current transitions wait for the
-next clip boundary and only one waiting request is retained.
+repeat count. `HOLD` plays once and then keeps the last frame until the clip is stopped or replaced,
+for a creature that collapses and stays down or a lid that stays open. A positive duration in ticks
+caps every mode. After-current transitions wait for the next clip boundary and only one waiting
+request is retained; a held clip has already passed its boundary, so a waiting request replaces it
+right away.
+
+`withSpeed` scales the playback rate of a clip from `0.05` to `16.0`, so the same `wave` clip can
+play hurried or slow without a second clip in the model:
+
+```java
+EasyModelEntitiesClientApi.playAnimation(
+  entity,
+  EasyModelAnimation.named("wave"),
+  EasyModelAnimationPlayback.DEFAULT.withSpeed(2.0f),
+  EasyModelAnimationTransition.DEFAULT);
+```
+
+The duration cap counts game ticks and is not scaled by the speed.
+
+EME has no keyframe events: Blockbench sound and particle keyframes are not imported, and the server
+does not know the clips of a model, because models are client resources. A mod that needs to act at
+a moment of a clip plans with the known length instead, which `getAnimationInfo` returns in ticks.
+Or it caps the playback with a duration and schedules its own action for the same tick.
 
 A multi-step sequence travels as a single request, so every step boundary is decided on the client
 and no follow-up call can arrive late:
@@ -421,6 +555,78 @@ EasyModelBlockEntitiesApi.playAnimationSequence(blockEntity, sequence);
 
 Both return `false` when the target is not on a server level.
 
+Single clips, stopping and restarting work the same way. `playRandomAnimation` picks one clip of
+the list on the server, so every player sees the same one. `setAnimation` changes the saved,
+synchronized animation of an EME host entity or block entity, the same state that `animation set`
+writes:
+
+```java
+EasyModelEntitiesApi.playAnimation(
+  entity,
+  EasyModelAnimation.named("wave"),
+  EasyModelAnimationPlayback.DEFAULT,
+  EasyModelAnimationTransition.DEFAULT);
+EasyModelEntitiesApi.playRandomAnimation(
+  entity,
+  List.of(EasyModelAnimation.named("wave"), EasyModelAnimation.named("bow")),
+  EasyModelAnimationPlayback.DEFAULT,
+  EasyModelAnimationTransition.DEFAULT);
+EasyModelEntitiesApi.stopAnimation(entity, EasyModelAnimationTransition.DEFAULT);
+EasyModelEntitiesApi.restartAnimation(entity);
+EasyModelEntitiesApi.setAnimation(
+  entity, new EasyModelAnimationSetting(EasyModelAnimation.SIT, EasyModelAnimationLoop.LOOP));
+```
+
+`EasyModelBlockEntitiesApi` has the same methods for a `BlockEntity`. Play, stop and restart reach
+only the players currently tracking the target, like `playAnimationSequence`; use `setAnimation` for
+a state that players who arrive later must see. `setAnimation` returns `false` for an entity that
+is neither an EME host nor an `EasyModelMutableRenderable` (see below). An object that only
+implements `EasyModelRenderable` reports its own state through `getEasyModelAnimationSetting()`
+instead.
+Returning `EasyModelAnimationLoop.ONCE` there plays the clip once and keeps its last frame, which is
+the way to show a dormant or sleeping pose that depends on the state of your own mod.
+
+### Letting The Server API Change Your Own Objects
+
+`playAnimation`, `playRandomAnimation`, `playAnimationSequence`, `stopAnimation`, and
+`restartAnimation` work for every entity and block entity. The setters `setAnimation`,
+`setTextureSetting`, `setOpacity`, and `setLightLevel` need a place to store the value. EME host
+entities and block entities store it themselves. A custom entity or block entity opts in by
+implementing `EasyModelMutableRenderable` instead of `EasyModelRenderable`:
+
+```java
+public class MyEntity extends PathfinderMob implements EasyModelMutableRenderable {
+
+  @Override
+  public void setEasyModelAnimationSetting(EasyModelAnimationSetting animationSetting) {
+    this.entityData.set(ANIMATION, animationSetting.createTag());
+  }
+
+  @Override
+  public EasyModelAnimationSetting getEasyModelAnimationSetting() {
+    return EasyModelAnimationSetting.fromTag(this.entityData.get(ANIMATION));
+  }
+
+  // setEasyModelTextureSetting, setEasyModelOpacity, setEasyModelLightLevel likewise
+}
+```
+
+The setters run on the server. Your object stores, saves, and synchronizes the value itself, so that
+the client getters return it while rendering. EME does not track it for you. Once implemented, the
+server API returns `true` for the object and the `animation set`, `texture`, and `display` commands
+accept it as a target. The profile ID stays yours: `setProfileId` still only changes EME hosts.
+
+### Death Animation
+
+A `death` clip wins over everything else while a living entity is dying: over the animation of
+`getEasyModelAnimationSetting()`, over the render options, and over clips started with `play`. It
+starts at the moment of death, and playback requests that arrive afterwards are ignored. Only a
+render profile with `animation.mode: none` plays nothing but what was set or played explicitly.
+
+Vanilla removes a dead entity 20 ticks (one second) after it died, so a longer `death` clip is cut
+off. An entity that needs more time overrides `tickDeath()` and delays the removal itself, for
+example until `deathTime` reaches the length of its clip.
+
 Operators and command blocks can send equivalent live playback events to clients currently tracking
 an entity or block entity:
 
@@ -428,6 +634,8 @@ an entity or block entity:
 /easy_model_entities animation play entity @e[tag=performer] wave
 /easy_model_entities animation play entity @e[tag=performer] wave repeat 3 immediate 5 0
 /easy_model_entities animation play block ~ ~1 ~ idle loop immediate 5 40
+/easy_model_entities animation play entity @e[tag=performer] wave once immediate 5 0 2.0
+/easy_model_entities animation play entity @e[tag=performer] death hold
 /easy_model_entities animation stop block ~ ~1 ~ after_current 5
 /easy_model_entities animation restart entity @e[tag=performer]
 /easy_model_entities animation set entity @e[tag=performer] idle
@@ -480,10 +688,9 @@ emissive render type, so an emissive slot always draws both sides of a face even
 culled otherwise.
 
 An object that keeps its own state overrides `getEasyModelTextureSetting()` instead, the same way it
-overrides `getEasyModelAnimation()`:
+overrides `getEasyModelAnimationSetting()`:
 
 ```java
-
 @Override
 public EasyModelTextureSetting getEasyModelTextureSetting() {
   return EasyModelTextureSetting.of("screen", this.screenTexture);
@@ -504,6 +711,17 @@ EasyModelTextureSetting setting = EasyModelEntitiesApi.getTextureSetting(entity)
 `EasyModelBlockEntitiesApi.getTextureSetting(blockEntity)` does the same for a block entity. Both
 return `EasyModelTextureSetting.EMPTY` for a target without an override.
 
+Setting and clearing works the same way as `texture set` and `texture clear`:
+
+```java
+EasyModelEntitiesApi.setTextureSetting(entity, EasyModelTextureSetting.of("screen", screenSad));
+EasyModelEntitiesApi.clearTextureSetting(entity);
+```
+
+Both return `false` for a target that is neither an EME host nor an `EasyModelMutableRenderable`;
+an object that only implements `EasyModelRenderable` reports its texture through
+`getEasyModelTextureSetting()` instead.
+
 To build a selection list, ask the client API which slots a model has and which textures sit next to
 the slot texture or in a `variants/` subfolder of it:
 
@@ -516,8 +734,6 @@ List<ResourceLocation> faces =
 Options take precedence over `getEasyModelTextureSetting()`. A texture that is missing or larger
 than 2048 pixels is ignored and the slot keeps its original texture, and a model that already
 renders its missing-texture fallback ignores overrides entirely, so the diagnostic stays visible.
-The `render` overloads that take a `VertexConsumer` instead of a `MultiBufferSource` also ignore
-overrides, because the caller has already bound a single render type.
 
 ## 👻 Opacity, Light Level And Overlay
 
@@ -549,18 +765,17 @@ The same values are available on the server API, which is what the `display` com
 ```java
 EasyModelEntitiesApi.setOpacity(entity, 0.4f);
 EasyModelEntitiesApi.setLightLevel(entity, 15);
+EasyModelEntitiesApi.clearOpacity(entity);
+EasyModelEntitiesApi.clearLightLevel(entity);
 
 float opacity = EasyModelEntitiesApi.getOpacity(entity);
 ```
 
-`EasyModelBlockEntitiesApi` has the same four methods for a `BlockEntity`. That state is saved and
-synchronized, so it survives a reload and reaches players who join later; the render options stay
-the additional per-frame channel that wins over it. A render profile can set `rendering.opacity` as
-the default both fall back to.
-
-The `render` overloads that take a `VertexConsumer` instead of a `MultiBufferSource` still apply the
-alpha to the vertex color, but cannot switch the render type, so a faded model needs a translucent
-render type from the caller there.
+`EasyModelBlockEntitiesApi` has the same six methods for a `BlockEntity`. The setters return
+`false` for a target that is neither an EME host nor an `EasyModelMutableRenderable`. On an EME
+host, that state is saved and synchronized, so it survives a reload and reaches players who join
+later; the render options stay the additional per-frame channel that wins over it. A render profile can set
+`rendering.opacity` as the default both fall back to.
 
 ## 🖐️ Part Poses And Item Anchors
 
@@ -627,6 +842,31 @@ items in its own layer keeps doing that. `opacity`, `lightLevel` and the overlay
 well. Pass `EasyModelHandItems` directly to draw items without a holding entity, or
 `withoutHandItems()` to turn it off again.
 
+### Item Sockets
+
+Any part can carry an item, not only a hand. Name the part, for example a `socket_back` bone in
+Blockbench:
+
+```java
+EasyModelEntityRenderOptions options =
+  EasyModelEntityRenderOptions.DEFAULT.withHandItems(
+    EasyModelHandItems.of(livingEntity)
+      .withPartItem("socket_back", new ItemStack(Items.SHIELD))
+      .withPartItem("socket_hip", new ItemStack(Items.IRON_SWORD)));
+```
+
+The item is drawn at the origin of that part and follows its animation. A name the model does not
+have is skipped, and an empty stack removes the item again. To place something else at a part,
+`getPartAnchor` resolves it by name:
+
+```java
+Optional<EasyModelItemAnchor> socket =
+  EasyModelEntitiesClientApi.getPartAnchor(profileId, "socket_back");
+```
+
+Unlike `getItemAnchor` there is no fallback: a missing part returns an empty result. To render a
+second EME model at a part, combine a pose listener for that part with `render(...)`.
+
 ## 🧱 Block Entity Options
 
 `EasyModelBlockEntityRenderOptions` supports the same building blocks as the entity options — yaw,
@@ -688,7 +928,13 @@ Optional<Entity> entity = EasyModelEntitiesApi.createEntity(level, profileId, po
 
 Optional<ResourceLocation> currentProfile = EasyModelBlockEntitiesApi.getProfileId(blockEntity);
 boolean changed = EasyModelBlockEntitiesApi.setProfileId(blockEntity, profileId);
+
+boolean frozen = EasyModelEntitiesApi.setFrozen(entity, true);
+boolean stillFrozen = EasyModelEntitiesApi.isFrozen(entity);
 ```
+
+`setFrozen` is what `behavior set … frozen` and `auto` write: it stops the AI and movement of an
+EME host entity, or restores the profile behavior. Static models stay without AI either way.
 
 `EasyModelProfileInfo` exposes the stable profile ID, model and body types, entity dimensions, and
 standing eye height without exposing EME's internal profile representation.

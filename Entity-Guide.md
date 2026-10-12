@@ -1,8 +1,8 @@
 # Entities
 
 Entities are the right choice when your model should behave like a Minecraft entity instead of a
-block. The current EME host entities cover static entities and ground entities that can stroll, use
-pathfinding goals, look at players, and run other entity logic.
+block. The EME host entities cover static models, ground entities that stroll and look at players,
+and water and amphibious entities that swim.
 
 ## ✅ When To Use
 
@@ -16,10 +16,16 @@ Use an entity for:
 Do not use an entity just for a fixed decoration. If the model stays at one block position,
 a [block entity](Block-Entity-Guide) is usually cheaper.
 
-Current pack-facing host entities are `easy_model_entities:static_entity` and
-`easy_model_entities:ground_entity`. Presets such as aquatic, winged, arthropod, cuboid, and
-floating are WIP for full behavior support: they provide body types, render defaults, and some
-automatic part animation, but not dedicated swimming, flying, hopping, or floating navigation yet.
+The preset picks one of these host entities:
+
+- `easy_model_entities:static_entity`: stays in place.
+- `easy_model_entities:ground_entity`: walks on the ground and looks at nearby players.
+- `easy_model_entities:aquatic_entity`: swims around in water, like a fish.
+- `easy_model_entities:amphibious_entity`: walks on land, swims in water and breathes underwater.
+
+Winged, arthropod, cuboid, and floating presets are still in development. They have body types,
+render defaults, and some automatic part animation, but no flying, hopping, or floating movement
+yet.
 
 ## 📁 Pack Structure
 
@@ -152,14 +158,12 @@ EasyModelEntityRenderOptions options =
     .withPartAnimator(animator)
     .withPartAnimationMode(EasyModelPartAnimationMode.ADD);
 
-this.delegate.
-
-render(entity, entityYaw, partialTick, poseStack, buffer, packedLight, options);
+this.delegate.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight, options);
 ```
 
-`ADD` keeps the automatic EME transform and adds your transform. `REPLACE`
-replaces the automatic transform for the part. See
-[Custom Part Animation](Developer-Guide#custom-part-animation).
+`ADD` keeps the automatic EME transform and adds your transform. `REPLACE` replaces the automatic
+transform for the part. See "Custom Part Animation" on the [Developer Integration](Developer-Guide)
+page.
 
 Read the public part structure when needed:
 

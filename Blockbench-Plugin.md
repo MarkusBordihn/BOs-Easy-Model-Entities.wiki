@@ -4,11 +4,8 @@ The **Easy Model Entities Exporter** turns the current Blockbench project into a
 data pack and resource pack. It picks a fitting preset from your bone names, derives the dimensions
 and visible bounds from the model, and validates everything before writing a single file.
 
-You can still write the profile JSON by hand — see the
-[Profile Reference](Profile-Reference.md) — but the plugin is the shorter path.
-
-> **Note:** This is an early release. Some settings and the export output may
-> still change before the final version.
+You can still write the profile JSON by hand, see the [Profile Reference](Profile-Reference), but
+the plugin is the shorter path.
 
 ## 📥 Install
 
@@ -36,17 +33,20 @@ The built-in **Modded Entity** format works too and can be exported with the sam
 item formats are not supported — they do not provide the group structure EME needs.
 
 Either way, EME expects cube-based elements and groups in the outliner. Group names become the EME
-model part names.
+model part names. See [Supported Blockbench Features](Supported-Blockbench-Features) for which
+cube, face and texture settings are rendered.
 
-## 🦴 Recommended Bones
+## 🦴 Required Bones
 
-Bone names are not hard validation requirements, but automatic animation and preset detection only
-know specific names. A bone with a different name still renders, it just does not receive the
-matching automatic transform.
+Every body type needs a few groups with fixed names. If one of them is missing, the export is
+blocked with an error, because the mod would show a pink box instead of the model. Extra groups
+with other names are fine: they render, they just do not get an automatic transform. A `root`
+group is optional: without one, the mod adds it virtually. Two groups with the same name, ignoring
+case and surrounding spaces, only cause a warning, but animations and held items cannot tell them
+apart.
 
 Biped and humanoid:
 
-- `root`
 - `head`
 - `body`
 - `left_arm`
@@ -56,7 +56,6 @@ Biped and humanoid:
 
 Quadruped:
 
-- `root`
 - `head`
 - `body`
 - `front_left_leg`
@@ -67,16 +66,25 @@ Quadruped:
 
 Winged:
 
-- `root`
 - `body`
+- `head`
 - `left_wing`
 - `right_wing`
 - optional `left_leg`, `right_leg`, and tail bones
 
+Winged humanoid:
+
+- `body`
+- `head`
+- `left_arm`
+- `right_arm`
+- `left_wing`
+- `right_wing`
+
 Arthropod:
 
-- `root`
 - `body`
+- `head`
 - `front_left_leg`
 - `front_right_leg`
 - `middle_front_left_leg`
@@ -86,11 +94,13 @@ Arthropod:
 - `back_left_leg`
 - `back_right_leg`
 
-Static, cuboid, floating, shrine, and mimic-style block models:
+Aquatic, amphibious, cuboid, and floating:
 
-- `root`
-- descriptive part names such as `lid`, `jaw`, `crystal`, or `body`
-- tail/wing/leg names only when you want EME's automatic transform to affect those parts
+- `body`
+
+Static models, such as shrines and mimic-style block models, have no required bones. Use
+descriptive part names such as `lid`, `jaw` or `crystal`, and tail, wing or leg names only when you
+want the automatic transform to move those parts.
 
 ## 🎬 Animations
 
@@ -104,16 +114,58 @@ one it knows:
 | `swim`   | moving in water      |
 | `fly`    | flying               |
 | `attack` | attacking            |
-| `hurt`   | explicitly selected  |
-| `death`  | explicitly selected  |
-| `sit`    | explicitly selected  |
+| `hurt`   | after a hit          |
+| `death`  | dying                |
+| `sit`    | riding               |
 
-`hurt`, `death`, and `sit` need an animation command or a mod driving them. If one of the standard
-clips is missing, EME uses a procedural fallback suitable for the configured body type. A model clip
-with the same name always takes precedence.
+`swim` plays in water for every body type. If one of the standard clips is missing, EME uses a
+procedural fallback suitable for the configured body type. A model clip with the same name always
+takes precedence.
 
-Custom clip names can be played explicitly through the live playback command or API. There are no
-state machines and no Molang.
+A model on a player's shoulder plays `shoulder`, otherwise `sit`, otherwise `idle`.
+
+Numbered clips such as `idle_2` or `walk_3` count as variants of the standard clip. EME picks a
+different one each cycle; `animation.variant_mode` in the render profile controls this, see the
+[Profile Reference](Profile-Reference).
+
+Other clip names only play when you start them with the `animation play` command or through the
+API. The plugin warns about them, so you notice a typo such as `wlak`. There are no state machines
+and no Molang: keyframes need plain numbers, and a clip with expressions is dropped completely.
+Only the rotation and position channels are used; scale keyframes are ignored.
+
+A model can have up to 64 clips; above 32 the plugin shows a warning. If the preset renders without
+animation (`static` body type or `animation.mode: none`), the plugin warns that the standard clips
+are never played.
+
+## 📤 Export Dialog
+
+Open it with *File > Export > Export Easy Model Entity*. The entry only shows up for projects in the
+Easy Model Entity or Modded Entity format.
+
+The dialog asks for:
+
+- **Preset**: picked from your bone names, you can change it.
+- **Namespace (mod id)**: usually your mod ID or pack name.
+- **Profile ID**: derived from the project name, see below.
+- **Minecraft Version**: the version the packs are written for.
+- **Export Type**: see the table below.
+- **Type**: Entity or Block Entity.
+- **Include external textures**: see [Textures](#-textures).
+
+Two plugin settings under *File > Preferences > Settings* are off by default:
+
+- "Show advanced customization (Easy Model Entities)" adds a "Customize settings" checkbox. It opens
+  extra sections to override preset values: host, dimensions, movement, behavior, attributes,
+  rendering, animation and shoulder.
+- "Show experimental presets (Easy Model Entities)" adds the custom preset and the presets that are
+  still in development to the preset list.
+
+Before writing anything, the plugin checks the model. Errors block the export, for example a
+missing required bone, more than 64 clips, a model above the size limits from
+[Supported Blockbench Features](Supported-Blockbench-Features#-limits), or cubes outside of a group.
+For loose cubes, the dialog offers a "Wrap in root bone" button. Warnings, such as large textures or
+hidden elements, do not block the export. Hidden elements (eye icon off) still render in game; turn
+off their export checkbox instead.
 
 ## 📤 Export Types
 
@@ -129,8 +181,13 @@ The two update exports keep the pairing of your last complete export, so the upd
 matches the one already installed. If the model **and** the entity data changed, export the complete
 bundle again.
 
+The complete export contains `<profile_id>_datapack.zip`, `<profile_id>_resourcepack.zip` and a
+`README.md` with install steps. Each pack has its own `pack.mcmeta`. Put the data pack into the
+`datapacks` folder of the world and the resource pack into `resourcepacks`, then enable the resource
+pack in game.
+
 Use *Model only* when your mod ships its own entity classes and needs the visual side from EME — see
-the [Developer Integration](Developer-Guide.md) page.
+the [Developer Integration](Developer-Guide) page.
 
 ## 📦 What The Export Generates
 
@@ -206,8 +263,15 @@ textures:
 }
 ```
 
-Textures that already live under a namespace in Blockbench are referenced, not copied. Textures
-without a namespace are packed into the resource pack.
+Textures without a namespace are packed as `<namespace>:textures/entity/<profile_id>.png`, with
+`_<slot>` added for every slot after the first. Vanilla `minecraft:` textures are only referenced.
+Textures of other mods are copied into the namespace of the export, keeping their path, unless
+"Include external textures" is off; then they are only referenced. If two copied textures would end
+up at the same path, the second one gets the `<profile_id>_<slot>` name instead.
+
+EME reads the textures from the model itself, so `texture` and `textures` act as overrides. A
+profile that maps a slot to a texture that no longer exists falls back to the model's texture and
+logs a warning to export the render profile again.
 
 ## 🧾 Export Metadata
 
@@ -218,8 +282,8 @@ generated JSON profiles and the model geometry, not this metadata block.
 ## ✅ Checklist
 
 - Model uses the **Easy Model Entity** or **Modded Entity** format.
-- Bone names match the body type where automatic animation is wanted.
-- Animation clips use the standard names from the table above.
+- The required bones of the body type exist.
+- Animation clips use the standard names from the table above, or numbered variants of them.
 - Namespace and profile ID are lowercase and valid.
 - Both packs are installed together, and the mod is on client and server.
 - Run `/easy_model_entities validate_profiles` after loading the pack.

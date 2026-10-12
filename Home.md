@@ -12,6 +12,8 @@ writing a custom renderer, registry setup, or animation pipeline for every commo
 - [Block Entities](Block-Entity-Guide): for fixed models at block positions.
 - [Blockbench Plugin](Blockbench-Plugin): export a Blockbench model as a ready data pack and
   resource pack, without writing the profile JSON by hand.
+- [Supported Blockbench Features](Supported-Blockbench-Features): what the renderer supports, known
+  limitations, and what to check when a model does not show up.
 - [Developer Integration](Developer-Guide): for mods that use EME as a render and profile system.
 - [Profile Reference](Profile-Reference): fields, presets, animation modes, and file paths.
 
