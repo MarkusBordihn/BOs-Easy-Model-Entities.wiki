@@ -293,6 +293,14 @@ Place a block entity:
 /easy_model_entities place_block my_pack:block_entity/shrine
 ```
 
+Show the profile of a model, or switch a placed block entity to another profile of the same block
+entity type:
+
+```mcfunction
+/easy_model_entities profile get entity <UUID>
+/easy_model_entities profile set block ~ ~1 ~ my_pack:block_entity/shrine_night
+```
+
 Force an animation state on host entities, for example to preview a keyframe clip without moving the
 entity:
 
@@ -300,13 +308,14 @@ entity:
 /easy_model_entities animation set entity <UUID> walk
 /easy_model_entities animation set entity <UUID> sit loop
 /easy_model_entities animation set entity <UUID> auto
+/easy_model_entities animation get entity <UUID>
 ```
 
 Supported states: `auto`, `idle`, `walk`, `run`, `swim`, `fly`, `attack`, `hurt`, `death`, `sit`,
 or the name of a custom clip. `walk`/`run` play the `walk` clip, and `auto` returns to automatic
 selection. `loop` or `once` at the end overrides the loop setting of the clip. If a standard clip is
 missing, EME uses its body-type-aware fallback pose instead. The state is saved with the entity, so
-it survives a reload.
+it survives a reload. `animation get` shows the state that is set.
 
 Use live playback to play once, loop, repeat, or hold an animation without changing the
 synchronized fallback state:
@@ -422,10 +431,12 @@ Freeze an entity in place, for example a statue that should not wander off:
 ```mcfunction
 /easy_model_entities behavior set entity <UUID> frozen
 /easy_model_entities behavior set entity <UUID> auto
+/easy_model_entities behavior get entity <UUID>
 ```
 
 `frozen` turns off the AI of the entity, the same as the vanilla `NoAI` tag. `auto` returns to the
-behavior of its profile. This only works on entities, not on block entities.
+behavior of its profile, and `behavior get` shows which of the two is active. This only works on
+entities, not on block entities.
 
 `animation play`, `stop`, `restart` and every `get` work on every EME model, including models
 another mod renders through EME. Commands that change saved state, such as `animation set` and the
