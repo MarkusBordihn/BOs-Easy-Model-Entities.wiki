@@ -85,6 +85,7 @@ Every bundled entity can be summoned the same way. Each one shows a different fe
 /easy_model_entities summon easy_model_entities_examples:entity/disguised_chestling
 /easy_model_entities summon easy_model_entities_examples:entity/orientation_test
 /easy_model_entities summon easy_model_entities_examples:entity/text_example
+/easy_model_entities summon easy_model_entities_examples:entity/acorn_trotter
 ```
 
 What each one shows is listed in [Bundled Examples](Profile-Reference#-bundled-examples).
@@ -127,6 +128,17 @@ Use the Coral Drifter and Dawn Sparrow for continuous swimming and flying fallba
 /easy_model_entities animation stop entity <UUID>
 ```
 
+The Acorn Trotter has its own clip for every automatic state, plus an `idle_2` variant and a
+`shoulder` pose:
+
+```mcfunction
+/easy_model_entities summon easy_model_entities_examples:entity/acorn_trotter
+/easy_model_entities animation play entity <UUID> attack
+/easy_model_entities animation play entity <UUID> hurt
+/easy_model_entities animation set entity <UUID> sit
+/easy_model_entities animation set entity <UUID> auto
+```
+
 These commands also work when the `.bbmodel` has no matching clip. If it does contain one, the
 model-defined animation is used instead of the procedural fallback.
 
@@ -139,8 +151,8 @@ model-defined animation is used instead of the procedural fallback.
 ```
 
 `block_entity/shrine` is a fixed block entity. It stays at the block position instead of moving
-through the world. The profile uses `animated_randomly`, so the client can play short idle animation
-bursts for the model. The command places the matching host block at your current position.
+through the world. The profile uses `animated_randomly`, so the client plays short bursts of its
+`idle` and `idle_2` clips. The command places the matching host block at your current position.
 
 With an explicit position:
 
@@ -158,6 +170,15 @@ This places the same shrine at the given block position.
 
 `block_entity/scarecrow` is a `static` block entity without animations, the cheapest way to place a
 decoration. It shows three textures from one model, `inflate`, and an inverted cube.
+
+### Music Box
+
+```mcfunction
+/easy_model_entities place_block easy_model_entities_examples:block_entity/music_box
+```
+
+`block_entity/music_box` is an `animated` block entity: its `idle` clip plays on its own all the
+time, with the lid swaying, the dancer spinning and the crank turning.
 
 ## ♻️ Old Demo Objects
 

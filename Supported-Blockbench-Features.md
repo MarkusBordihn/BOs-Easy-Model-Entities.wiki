@@ -19,9 +19,24 @@ lists which Blockbench settings the model renderer supports, starting with versi
 | Visibility (eye icon)               | Ignored. Hidden elements still render; use the export checkbox.  |
 | Texture render sides                | `auto`, `front` and `double` per texture.                        |
 | Animations                          | Standard clip names, see [Blockbench Plugin](Blockbench-Plugin). |
+| Rotation, position and scale keys   | All three channels; scale grows or shrinks around the pivot.     |
+| Linear, step and smooth keyframes   | Played like in Blockbench, including split pre and post values.  |
 
 `render_sides: auto` follows the body type of the model. `front` hides the back faces, `double`
 renders both sides. Use `double` for flat planes such as leaves, wings or hair strands.
+
+## 🚫 Not Supported
+
+These parts of a model are skipped with a warning in the log and in `validate_profiles`. The rest of
+the model still loads.
+
+| Blockbench setting                 | Behavior in EME                                                |
+|------------------------------------|----------------------------------------------------------------|
+| Meshes                             | Not rendered. Build the shape from cubes instead.              |
+| Locators and null objects          | Ignored. Use a group as anchor, for example for held items.    |
+| Molang expressions in keyframes    | Only that keyframe is skipped. Use plain numbers.              |
+| Bezier keyframes                   | Played as linear. Use smooth keyframes for curves.             |
+| Effect and sound keyframes         | Ignored.                                                       |
 
 The bundled `block_entity/scarecrow` example uses most of these settings, see [Demo Commands](Demo).
 

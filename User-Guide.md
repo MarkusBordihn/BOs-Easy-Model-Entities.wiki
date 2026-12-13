@@ -263,6 +263,8 @@ List loaded server profiles:
 /easy_model_entities list_profiles
 ```
 
+Active profiles are shown in green, invalid ones in red. Click a profile ID to copy it.
+
 Validate loaded profiles:
 
 ```mcfunction
@@ -292,6 +294,17 @@ Place a block entity:
 ```mcfunction
 /easy_model_entities place_block my_pack:block_entity/shrine
 ```
+
+Give spawn items for a profile, up to 64 at once. Entity profiles give an item that spawns the
+entity, block entity profiles one that places the block:
+
+```mcfunction
+/easy_model_entities give @p my_pack:entity/little_explorer
+/easy_model_entities give @a my_pack:block_entity/shrine 4
+```
+
+The tooltip of a spawn item warns in red when its profile is not loaded or invalid, or when the
+model cannot be rendered on your client and a placeholder is shown instead.
 
 Show the profile of a model, or switch a placed block entity to another profile of the same block
 entity type:

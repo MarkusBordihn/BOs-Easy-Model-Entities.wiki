@@ -7,6 +7,10 @@ and visible bounds from the model, and validates everything before writing a sin
 You can still write the profile JSON by hand, see the [Profile Reference](Profile-Reference), but
 the plugin is the shorter path.
 
+New to the plugin? Start with the [Quick Guide](Blockbench-Plugin-Quick-Guide), or follow the
+[Detailed Guide](Blockbench-Plugin-Detailed-Guide) step by step with screenshots. This page is the
+reference for all fields and checks.
+
 ## 📥 Install
 
 **Blockbench plugin list** (recommended): *File > Plugins > Available*, search for
@@ -35,6 +39,18 @@ item formats are not supported — they do not provide the group structure EME n
 Either way, EME expects cube-based elements and groups in the outliner. Group names become the EME
 model part names. See [Supported Blockbench Features](Supported-Blockbench-Features) for which
 cube, face and texture settings are rendered.
+
+## 🧩 Examples
+
+The project dialog of *File > New > Easy Model Entity* has an **Examples** button. It lists the
+mod's example models sorted by body type, each with a preview, its preset and its animations. The
+selected one opens as a new project whose group names, clips and textures already fit the preset.
+
+The examples are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use and
+change them freely, also in your own mods. If you use one unchanged or only slightly changed, give
+credit, for example "Scarecrow model by Markus Bordihn (Easy Model Entities)". Models you have
+clearly made your own need no credit. The credit is stored in the model and shown as **Credit** in
+the project dialog.
 
 ## 🦴 Required Bones
 
@@ -130,12 +146,30 @@ different one each cycle; `animation.variant_mode` in the render profile control
 
 Other clip names only play when you start them with the `animation play` command or through the
 API. The plugin warns about them, so you notice a typo such as `wlak`. There are no state machines
-and no Molang: keyframes need plain numbers, and a clip with expressions is dropped completely.
-Only the rotation and position channels are used; scale keyframes are ignored.
+and no Molang: keyframes need plain numbers, and a keyframe with an expression is skipped. Rotation,
+position and scale keyframes are played.
 
 A model can have up to 64 clips; above 32 the plugin shows a warning. If the preset renders without
 animation (`static` body type or `animation.mode: none`), the plugin warns that the standard clips
 are never played.
+
+## 🧬 Inherited Animations
+
+Several models in the Easy Model Entity format with the same bones can share their animations with
+one parent model.
+
+1. Save the child model, then click *Animation > Inherit Animations...* in the Animate tab and
+   choose the parent `.bbmodel`.
+2. The parent's animations are copied into a group named after the parent. They are saved in the
+   child file, so the mod reads them like any other animation.
+3. When the parent changes, the child offers a sync the next time you open it or switch to its tab.
+   *Animation > Sync Inherited Animations...* shows each animation's status. Only the checked
+   animations are replaced.
+
+You can still edit inherited animations. Blockbench warns you once, and the sync dialog does not
+check them by default. A sync never touches your own animations. When you link a parent, Blockbench
+asks before it replaces your animations with the same name as a parent animation. To unlink the
+parent, clear the field in *Inherit Animations...*.
 
 ## 📤 Export Dialog
 

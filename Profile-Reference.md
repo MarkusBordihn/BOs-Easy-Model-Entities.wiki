@@ -25,7 +25,9 @@ Important fields:
 - `movement`: optional entity movement settings; contains `speed`,
   `step_height`, and `gravity`.
 - `behavior`: optional entity behavior settings; contains `mode`,
-  `look_at_players`, and `random_stroll`.
+  `look_at_players`, `random_stroll`, `invulnerable`, and `silent`. `invulnerable: true` protects
+  the entity from all damage except `/kill`, `silent: true` mutes its sounds. Leaving them out or
+  setting `false` keeps the vanilla `Invulnerable` and `Silent` tags, so `/data` still works.
 - `attributes`: optional entity attributes; contains `max_health`,
   `movement_speed`, and `follow_range`.
 
@@ -493,9 +495,12 @@ Entities:
   `animation.idle_strength`.
 - `entity/orientation_test`: per-face UVs (`box_uv: false`).
 - `entity/text_example`: per-face UV mirroring.
+- `entity/acorn_trotter`: every automatic clip (`idle`, `walk`, `attack`, `hurt`, `death`, `sit`),
+  an `idle_2` variant, a `shoulder` clip, scale keyframes, `once`/`hold` and smooth keyframes.
 
 Block entities:
 
-- `block_entity/shrine`: `animated_randomly` preset with `animation.mode`.
+- `block_entity/shrine`: `animated_randomly` preset with `animation.mode` and two idle clips.
+- `block_entity/music_box`: `animated` preset whose `idle` clip plays all the time.
 - `block_entity/scarecrow`: `static` preset, no `root` group, three textures and `inflate` in both
   directions.
