@@ -86,6 +86,7 @@ Every bundled entity can be summoned the same way. Each one shows a different fe
 /easy_model_entities summon easy_model_entities_examples:entity/orientation_test
 /easy_model_entities summon easy_model_entities_examples:entity/text_example
 /easy_model_entities summon easy_model_entities_examples:entity/acorn_trotter
+/easy_model_entities summon easy_model_entities_examples:entity/patchwork_traveller
 ```
 
 What each one shows is listed in [Bundled Examples](Profile-Reference#-bundled-examples).

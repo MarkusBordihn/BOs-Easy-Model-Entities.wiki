@@ -97,9 +97,35 @@ Important fields:
 - `model`: ResourceLocation to the `.bbmodel` file without the file extension.
 - `texture`: optional ResourceLocation to the texture of slot 0 with the file extension.
 - `textures`: optional map from texture slot to ResourceLocation, overriding the model's textures.
+- `add_ons`: optional list of models whose parts are added to the base model, see below.
+- `texture_blends`: optional map from texture name to `cutout`, `translucent` or `emissive`.
 - `rendering`: optional render bounds and shadow settings.
 - `animation`: optional animation settings.
 - `shoulder`: optional placement when the model sits on a player's shoulder.
+
+`add_ons` and `texture_blends` need Easy Model Entities 2.8.0 or newer:
+
+```json
+{
+  "model": "my_pack:easy_model_entities/models/guard",
+  "add_ons": [
+    {
+      "model": "my_pack:easy_model_entities/models/backpack",
+      "textures": { "0": "my_pack:textures/entity/backpack_red.png" }
+    }
+  ],
+  "texture_blends": { "lantern": "emissive" }
+}
+```
+
+- Parts of an add-on join the bone of the same name in the base model, which also sets pivot and
+  rotation. New bones are added.
+- Add-ons are applied in the listed order. If base and add-on animate the same bone in the same
+  clip, the add-on wins.
+- The key in `texture_blends` is the texture name in Blockbench without `.png`. Give the textures of
+  an add-on their own names; a name that is used twice means the texture of the base model.
+- A `texture blend` command or API call replaces the value for a single entity, except for `cutout`,
+  which keeps it.
 
 `rendering` supports:
 
@@ -497,6 +523,8 @@ Entities:
 - `entity/text_example`: per-face UV mirroring.
 - `entity/acorn_trotter`: every automatic clip (`idle`, `walk`, `attack`, `hurt`, `death`, `sit`),
   an `idle_2` variant, a `shoulder` clip, scale keyframes, `once`/`hold` and smooth keyframes.
+- `entity/patchwork_traveller`: a body with a gear add-on (`add_ons`), five textures and a lamp that
+  glows in the dark (`texture_blends`).
 
 Block entities:
 

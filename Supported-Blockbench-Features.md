@@ -52,7 +52,7 @@ The bundled `block_entity/scarecrow` example uses most of these settings, see [D
 - **Per-texture UV size is ignored.** Blockbench ignores `uv_width` and `uv_height` for the
   Modded Entity and Easy Model Entity formats as well, so the model resolution is used instead.
 - **Texture blend modes are not read from the model.** `cutout`, `translucent` and `emissive` are
-  set with the `texture blend` command or through the API.
+  set with `texture_blends` in the render profile, the `texture blend` command or through the API.
 
 ## 📏 Limits
 
