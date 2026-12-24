@@ -122,8 +122,12 @@ Important fields:
   rotation. New bones are added.
 - Add-ons are applied in the listed order. If base and add-on animate the same bone in the same
   clip, the add-on wins.
-- The key in `texture_blends` is the texture name in Blockbench without `.png`. Give the textures of
-  an add-on their own names; a name that is used twice means the texture of the base model.
+- A texture with the same name and path as in the base model is shared. A texture without a path
+  uses the one of the same name in the base model, unless `textures` sets another one.
+- An add-on that is missing or broken is left out with a warning in the log.
+- The key in `texture_blends` is the texture name in Blockbench without `.png`, or its index. Give
+  the textures of an add-on their own names; a name that is used twice means the texture of the base
+  model.
 - A `texture blend` command or API call replaces the value for a single entity, except for `cutout`,
   which keeps it.
 
